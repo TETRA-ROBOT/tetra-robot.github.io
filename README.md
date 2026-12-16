@@ -4,9 +4,11 @@ TETRA 로봇 소개 페이지와, 서버·로봇 없이 브라우저에서 도�
 
 | 경로 | 내용 | 원본 |
 |---|---|---|
-| `/` | 소개 페이지 (모델 6종 3D 보기, 구성, 데모 링크) | `site/index.html` |
+| `/` | 소개 페이지 (모델 3D 보기, 실제 주행, 라인업 사양 비교, 현장, 소프트웨어, 데모, 연혁·수상, 문의) | `site/index.html` |
 | `/single/` | 싱글관제(로봇 1대) 데모 | TetraSingleManagement `tetra-single-ui` + 그 안의 `mock/` |
 | `/fleet/` | 멀티관제(여러 대) 데모 | TetraFleetManagement `tetra-fleet-ui` + `demos/fleet/mock/` |
+
+소개 페이지의 사양은 2026년 11월 TETRA 시리즈 카탈로그 기준이고, 사진(`site/assets/img/`)은 `scripts/build_catalog_images.py` 가 카탈로그 PDF·tetra_integration 의 주행 영상·회사 로고에서 만듭니다(원본 자료는 저장소 밖에 있어 손으로 돌림). 색은 TETRA CI(블랙 + 와인레드)와 휴림에이텍 CI(그린·옐로)를 따릅니다.
 
 데모는 아무 아이디·비밀번호로 로그인합니다. 데이터는 브라우저 메모리에만 있고 새로고침하면 처음으로 돌아갑니다.
 

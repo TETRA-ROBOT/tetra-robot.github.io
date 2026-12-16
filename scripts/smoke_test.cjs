@@ -19,7 +19,7 @@ const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : nul
 const CASES = [
   {
     name: 'landing', path: '',
-    async check(page) { await page.getByText('설치 없이 브라우저에서 체험').waitFor(); },
+    async check(page) { await page.locator('#demo a[href="fleet/"]').waitFor(); await page.locator('#demo a[href="single/"]').waitFor(); },
   },
   {
     name: 'single', path: 'single/',
