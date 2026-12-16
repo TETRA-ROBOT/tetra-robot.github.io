@@ -71,8 +71,8 @@ async function checkSingle(page, origin) {
   await page.goto(`${origin}${BASE_PATH}single/`, { waitUntil: 'domcontentloaded' });
   await login(page);
   await page.waitForFunction(() => !location.hash.includes('login'), null, { timeout: 20000 });
-  // 위치 이름표: 지도 위 svgOverlay 안의 <text> (원본 map.vue createLocations)
-  const selector = '.leaflet-overlay-pane svg.leaflet-image-layer text';
+  // 위치 이름표: v26.11.3 부터는 화면 기준 크기의 Leaflet 툴팁(.map-label), 그 전에는 지도 위 svgOverlay 안의 <text> (원본 map.vue createLocations)
+  const selector = '.leaflet-tooltip.map-label .map-label__box, .leaflet-overlay-pane svg.leaflet-image-layer text';
   await page.locator(selector).first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForTimeout(1500); // 처음 지도 맞춤(fitBounds → 로봇 쪽 setView)이 끝날 때까지
   const labels = await page.evaluate(collect, { location: selector });

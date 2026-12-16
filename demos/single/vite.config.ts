@@ -65,6 +65,12 @@ function demoNodeShims(): Plugin {
       return `export default ${JSON.stringify(table)};`;
     },
     transform(code, id) {
+      // mock/user-states.ts(v26.11.3~)는 routes.ts 와 서로 import 하며, 모듈을 읽는 동안 `hooks?.broadcast` 를 부른다.
+      // 원본 개발 서버에서는 아직 없는 hooks 가 undefined 라 넘어가지만, 브라우저 묶음(ESM)에서는 초기화 전 접근(TDZ) 오류로
+      // 데모가 뜨지 않는다. 그 접근만 try 로 감싸 "아직 없음"으로 본다
+      if (inside(id, MOCK_DIR) && code.includes('hooks?.')) {
+        return { code: code.replaceAll('hooks?.', '(() => { try { return hooks; } catch { return undefined; } })()?.'), map: null };
+      }
       // API 소스의 import.meta.url 을 고정 주소로 바꿔, 기본 소리 폴더가 메모리 fs 의 /api/src/views/sound 가 되게 한다
       if (!inside(id, API_SRC) || !code.includes('import.meta.url')) return null;
       const virtual = 'file:///api/src/' + path.relative(API_SRC, id.split('?')[0]).split(path.sep).join('/');
