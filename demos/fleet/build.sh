@@ -25,4 +25,6 @@ BRAND="$(cd "$HERE/../../site/assets" && pwd)"  # 사이트 공용 아이콘 (TE
 # 화면 테마에 따라 favicon-dark/light 를 바꿔 끼우므로 둘 다 같은 아이콘으로 덮는다
 for theme in dark light; do cp "$BRAND/favicon.svg" "$FLEET_OUT_DIR/favicon-$theme.svg"; done
 cp "$BRAND/apple-touch-icon.png" "$FLEET_OUT_DIR/icons/apple-touch-icon.png"
+# 앱 설치용 아이콘(manifest 가 쓰던 것)은 위에서 manifest 를 지웠으므로 남기지 않는다
+rm -f "$FLEET_OUT_DIR/icons/icon-192.png" "$FLEET_OUT_DIR/icons/icon-512.png" "$FLEET_OUT_DIR/icons/icon-maskable-512.png"
 echo "[fleet] 완료: $FLEET_OUT_DIR"

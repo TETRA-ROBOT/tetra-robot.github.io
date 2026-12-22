@@ -8,6 +8,6 @@
     "repo": "https://github.com/TETRA-ROBOT/TetraFleetManagement",
     "ref": "main",
     "ui_dir": "tetra-fleet-ui",
-    "note": "v26.11.1 배포판에는 데모가 쓰는 lib/sim-report 가 없어 main 을 따른다. 다음 배포판(v26.11.2 이후)이 나오면 \"latest\" 로 바꾼다."
+    "note": "멀티관제는 배포판 태그(v26.11.3 등)가 main 보다 한참 늦게 나와 main 을 따른다. 태그가 main 을 따라잡으면 \"latest\" 로 바꾼다."
   }
 }

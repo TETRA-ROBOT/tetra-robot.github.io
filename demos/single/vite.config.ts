@@ -30,6 +30,15 @@ function readBackendRoutes(): string[] {
   return [...match[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 }
 
+/**
+ * 빌드한 원본 판. 배포판 태그(v26.12.1 등)로 빌드하면 화면 위쪽·로봇 정보의 버전을 그 판으로 보인다
+ * (원본 목업은 버전 표시를 시험하려고 일부러 개발판 'v26.11.1+2' 를 답한다). 브랜치 빌드면 null → 목업 값 그대로
+ */
+function readSourceVersion(): { version: string; describe: string } | null {
+  const ref = process.env.SINGLE_SOURCE_REF || '';
+  return /^v\d{2}\.\d{2}\.\d+$/.test(ref) ? { version: ref.slice(1), describe: ref } : null;
+}
+
 const NODE_SHIMS: Record<string, string> = {
   fs: path.join(SHIMS, 'fs.ts'),
   path: 'path-browserify',
@@ -38,6 +47,7 @@ const NODE_SHIMS: Record<string, string> = {
   url: path.join(SHIMS, 'node-misc.ts'),
   crypto: path.join(SHIMS, 'node-misc.ts'),
   'socket.io': path.join(SHIMS, 'socket.io-server.ts'),
+  net: path.join(SHIMS, 'net.ts'),
 };
 
 const inside = (file: string | undefined, dir: string): boolean => !!file && path.resolve(file.split('?')[0]).startsWith(dir + path.sep);
@@ -50,8 +60,14 @@ function demoNodeShims(): Plugin {
     async resolveId(source, importer) {
       if (source === 'virtual:demo-builtin-sounds') return '\0demo-builtin-sounds';
       if (!inside(importer, MOCK_DIR) && !inside(importer, API_SRC) && !inside(importer, SHIMS)) return null;
+      // WireGuard 키(v26.12.1~, mock/vpn.ts 가 읽을 때 만든다)는 Node X25519 를 써서 브라우저에서 못 만든다 → 모양만 같은 대역
+      if (/(^|\/)wireguard-keys(\.ts)?$/.test(source)) return path.join(SHIMS, 'wireguard-keys.ts');
       const bare = source.replace(/^node:/, '');
       const target = NODE_SHIMS[bare];
+      // API 소스가 부르는 일반 패키지(js-yaml 등)는 API 폴더에 node_modules 가 없으므로 원본 화면의 node_modules 에서 찾는다
+      if (!target && inside(importer, API_SRC) && /^[@a-z]/i.test(source) && !source.startsWith('node:')) {
+        return (await this.resolve(source, path.join(UI_DIR, 'index.html'), { skipSelf: true }))?.id ?? null;
+      }
       if (!target || (inside(importer, SHIMS) && bare !== 'path')) return null;
       if (path.isAbsolute(target)) return target;
       return (await this.resolve(target, path.join(HERE, 'index.html'), { skipSelf: true }))?.id ?? null;
@@ -100,6 +116,7 @@ export default defineConfig({
     __VUE_I18N_LEGACY_API__: false,
     __INTLIFY_PROD_DEVTOOLS__: false,
     __DEMO_BACKEND_ROUTES__: JSON.stringify(readBackendRoutes()),
+    __DEMO_SOURCE_VERSION__: JSON.stringify(readSourceVersion()),
   },
   assetsInclude: ['**/*.mpeg', '**/*.mp3', '**/*.mp4'],
   server: { fs: { allow: [HERE, path.dirname(UI_DIR)] } },

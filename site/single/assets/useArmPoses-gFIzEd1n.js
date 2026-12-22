@@ -1,0 +1,1 @@
+import{O as n,a5 as t}from"./main-BSf-IaZl.js";function u(){const s=t([]),a=t(!1);async function r(){var e;try{const o=(e=(await n.get("/robot/arm/poses")).data)==null?void 0:e.poses;s.value=Array.isArray(o)?o:[]}catch{s.value=[]}finally{a.value=!0}}return{poses:s,loaded:a,load:r}}export{u};

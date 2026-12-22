@@ -4,8 +4,11 @@
  */
 import { startMockServer } from './mock/server';
 import { mountDemoRibbon } from './ribbon';
+import { followThemeColor } from '../shared/brand';
 
 startMockServer();
 mountDemoRibbon();
+// 브라우저 막대 색: 원본은 어두운 배경색으로 고정이라 밝은 테마에서 상단 바와 어긋난다 (vuetify.ts 의 header 색)
+followThemeColor({ dark: '#1b1b22', light: '#FFFFFF' });
 
 void import('@fleet-ui/src/main.ts');

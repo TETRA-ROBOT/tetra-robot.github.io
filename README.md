@@ -35,7 +35,7 @@ TETRA 로봇 소개 페이지와, 서버·로봇 없이 브라우저에서 도�
 | `scripts/label_overlap_check.cjs` | 확인 시험: 두 데모의 2D 지도(1440×900)에서 장소·구역·서 있는 로봇 이름표가 서로 겹치지 않는지 봄. 겹치면 `demos/shared/world.ts` 의 자리를 고침 |
 | `scripts/fleet_single_sync_check.cjs` | 확인 시험: 멀티관제 → 로봇 화면 열기 → 싱글관제 탭이 그 로봇을 따라 하는지, 멀티관제 탭을 닫거나 바로 열면 혼자 움직이는지 봄 |
 
-지금은 싱글관제는 배포판(`latest`), 멀티관제는 `main` 을 따릅니다. 멀티관제 `v26.11.1` 에는 데모가 쓰는 `lib/sim-report` 가 없기 때문이며, 다음 배포판이 나오면 `sources.json` 의 `fleet.ref` 를 `latest` 로 바꾸세요.
+지금은 싱글관제는 배포판(`latest`), 멀티관제는 `main` 을 따릅니다. 멀티관제는 배포판 태그(`v26.11.3` 등)가 `main` 보다 한참 늦게 나오기 때문이며, 태그가 `main` 을 따라잡으면 `sources.json` 의 `fleet.ref` 를 `latest` 로 바꾸세요.
 
 ### 자동 갱신 (GitHub Actions)
 

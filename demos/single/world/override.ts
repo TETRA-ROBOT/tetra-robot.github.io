@@ -144,7 +144,20 @@ function applyTasks(ids: Map<string, number>): void {
 }
 
 /** 앱이 뜨기 전에 한 번 부른다 */
+declare const __DEMO_SOURCE_VERSION__: { version: string; describe: string } | null;
+
+/** 버전 표시를 데모를 빌드한 원본 배포판으로 (vite.config.ts readSourceVersion) */
+function applySourceVersion(): void {
+  const source = __DEMO_SOURCE_VERSION__;
+  if (!source) return;
+  for (const key of ['version', 'version_describe', 'version_exact']) if (!(key in status)) fail(`status.${key}`);
+  status.version = source.version;
+  status.version_describe = source.describe;
+  status.version_exact = true;
+}
+
 export function applyWorldOverride(robot: RosterRobot): void {
+  applySourceVersion();
   if (Number(maps[0]?.map_id) !== MAP_ID) fail('maps[0] 이 첫 지도가 아님');
   maps[0].map_name = WAREHOUSE_MAP_NAME;
   maps[0].map_filepath = 'warehouse-1f';
@@ -184,6 +197,13 @@ function warehouseGrid(): Row {
  * @param upstream 원본 목업에 같은 요청을 보내는 함수 (지도 행 정보는 원본 것을 쓴다)
  */
 export function overrideRequest(method: string, path: string, upstream: () => MockResponse): MockResponse | null {
+  // 언도킹(v26.12.1~): 원본 목업은 기능을 보이려고 늘 "리프트 도크 안"이라 답하지만, 데모 로봇은 창고 통로를 돌고 충전소에만 들어간다.
+  // 실제 API(controller/undock.ts)처럼 도크가 아니라고 답한다 (충전소 언도킹은 원본 화면도 버튼을 띄우지 않는다)
+  if (path === '/nav/undock') {
+    return method === 'GET'
+      ? { body: { available: false, kind: null, reason: 'not_docked' } }
+      : { status: 409, body: { message: '도크 안에 있지 않습니다.' } };
+  }
   if (method !== 'GET') return null;
   if (path === '/map' && Number(status.map_id) === MAP_ID) return { body: warehouseGrid() };
   if (path === `/map/${MAP_ID}`) {

@@ -6,8 +6,11 @@ import './shims/process-global';
 import { installMockBackend } from './mock-backend';
 import { mountDemoBanner } from './banner';
 import { onMirrorChange, pickRobot } from './world';
+import { followThemeColor } from '../shared/brand';
 
 installMockBackend();
+// 브라우저 막대 색: 원본은 민트로 고정이라 어두운 테마에서 상단 바와 어긋난다
+followThemeColor({ dark: '#212121', light: '#FFFFFF' });
 const setMirroring = mountDemoBanner(pickRobot().name);
 onMirrorChange((robot) => setMirroring(!!robot));
 import('@/main');

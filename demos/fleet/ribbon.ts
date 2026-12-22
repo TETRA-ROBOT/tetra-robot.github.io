@@ -1,5 +1,8 @@
+import { DEMO_BAR } from '../shared/brand';
+
 /**
  * 화면 아래 가운데에 작게 띄우는 데모 안내 띠 (원본 화면 위에 덧붙임). 랜딩 페이지(../)로 가는 링크.
+ * 색은 싱글관제 데모 띠와 같은 demos/shared/brand.ts
  */
 const TEXT = '데모 모드 · 브라우저 시뮬레이션 — 실제 로봇과 연결되지 않습니다';
 
@@ -7,19 +10,20 @@ export function mountDemoRibbon() {
   const style = document.createElement('style');
   style.textContent = `
     #tetra-demo-ribbon {
-      position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3000;
+      position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2147483000;
       display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px);
-      padding: 5px 12px; border-radius: 999px; font: 500 12px/1.4 'Pretendard', system-ui, sans-serif;
-      color: #fff; background: rgba(20, 22, 30, 0.82); border: 1px solid rgba(248, 182, 44, 0.65);
+      padding: 4px 6px 4px 12px; border-radius: 999px; font: ${DEMO_BAR.font};
+      color: #fff; background: ${DEMO_BAR.background}; border: 1px solid ${DEMO_BAR.border};
       box-shadow: 0 2px 10px rgba(0,0,0,0.35); backdrop-filter: blur(4px); pointer-events: auto;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #tetra-demo-ribbon .dot { width: 7px; height: 7px; border-radius: 50%; background: #f8b62c; flex: none; }
+    #tetra-demo-ribbon .dot { width: 7px; height: 7px; border-radius: 50%; background: ${DEMO_BAR.dot}; flex: none; }
     #tetra-demo-ribbon .text { overflow: hidden; text-overflow: ellipsis; }
-    #tetra-demo-ribbon .hint { color: #f8b62c; }
-    #tetra-demo-ribbon a { color: #9ad8ff; text-decoration: none; flex: none; }
+    #tetra-demo-ribbon .hint { color: ${DEMO_BAR.dot}; }
+    #tetra-demo-ribbon a { color: ${DEMO_BAR.link}; text-decoration: none; padding: 2px 6px; flex: none; }
     #tetra-demo-ribbon a:hover { text-decoration: underline; }
-    #tetra-demo-ribbon button { all: unset; cursor: pointer; color: #bbb; padding: 0 2px; flex: none; }
+    #tetra-demo-ribbon button { all: unset; cursor: pointer; color: ${DEMO_BAR.muted}; padding: 2px 6px; border-radius: 999px; flex: none; }
+    #tetra-demo-ribbon button:hover { background: rgba(255,255,255,.12); }
     #tetra-demo-ribbon.min .text, #tetra-demo-ribbon.min a { display: none; }
     @media (max-width: 600px) { #tetra-demo-ribbon { font-size: 11px; bottom: 4px; } }
   `;

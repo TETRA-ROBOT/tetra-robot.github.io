@@ -29,18 +29,34 @@ const importFromUi = async (id: string) => import(pathToFileURL(uiRequire.resolv
  * - 파비콘: '/favicon-...svg' → './favicon-...svg'
  * - 서비스 워커 등록은 데모에서 하지 않는다 ('/sw.js' 는 다른 사이트 범위를 건드린다)
  */
+// [원본 src 안의 파일, 찾을 글, 바꿀 글]. 찾을 글이 없으면(원본이 바뀌면) 빌드를 멈춘다
+const SUBPATH_FIXES: [string, string, string][] = [
+  ['components/map/robot-model.ts', '`/models/tetra-', '`./models/tetra-'],
+  ['composables/useTheme.ts', '`/favicon-', '`./favicon-'],
+  ['app.ts', "navigator.serviceWorker.register('/sw.js')", 'Promise.resolve()'],
+];
+
 function subPathFixes(): Plugin {
-  const src = path.join(uiDir, 'src') + path.sep;
+  // vite 가 주는 id 는 Windows 에서도 '/' 로 나뉘므로 비교도 '/' 로 한다 (path.sep 로 비교하면 Windows 빌드에서 하나도 안 바뀐다)
+  const posix = (p: string) => p.split('?')[0].replace(/\\/g, '/');
+  const src = posix(path.join(uiDir, 'src')) + '/';
+  const done = new Set<string>();
   return {
     name: 'tetra-demo-subpath-fixes',
     enforce: 'pre',
     transform(code, id) {
-      if (!id.startsWith(src)) return null;
-      let out = code;
-      if (id.endsWith(path.join('components', 'map', 'robot-model.ts'))) out = out.replace('`/models/tetra-', '`./models/tetra-');
-      if (id.endsWith(path.join('composables', 'useTheme.ts'))) out = out.replace('`/favicon-', '`./favicon-');
-      if (id.endsWith(path.join('src', 'main.ts'))) out = out.replace("navigator.serviceWorker.register('/sw.js')", 'Promise.resolve()');
-      return out === code ? null : { code: out, map: null };
+      const file = posix(id);
+      if (!file.startsWith(src)) return null;
+      const fix = SUBPATH_FIXES.find(([rel]) => file === src + rel);
+      if (!fix) return null;
+      const [rel, from, to] = fix;
+      if (!code.includes(from)) throw new Error(`[fleet-demo] 원본 ${rel} 에서 바꿀 자리를 못 찾음: ${from}`);
+      done.add(rel);
+      return { code: code.replace(from, to), map: null };
+    },
+    buildEnd(error) {
+      const missed = SUBPATH_FIXES.map(([rel]) => rel).filter((rel) => !done.has(rel));
+      if (!error && missed.length) throw new Error(`[fleet-demo] 하위 경로 고치기가 적용되지 않음: ${missed.join(', ')}`);
     },
   };
 }

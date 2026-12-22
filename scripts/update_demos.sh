@@ -93,7 +93,7 @@ build_one() {
   ui="$dir/$(conf "$name" ui_dir)"
   refresh_deps "$ui"
   case "$name" in
-    single) SINGLE_UI_DIR="$ui" bash "$ROOT/demos/single/build.sh" ;;
+    single) SINGLE_UI_DIR="$ui" SINGLE_SOURCE_REF="$ref" bash "$ROOT/demos/single/build.sh" ;;
     fleet)  FLEET_UI_DIR="$ui" FLEET_API_DIR="$dir/tetra-fleet-api" bash "$ROOT/demos/fleet/build.sh" ;;
   esac
   RESULT[$name]="$ref $(git -C "$dir" rev-parse HEAD) $(git -C "$dir" log -1 --format=%cI)"

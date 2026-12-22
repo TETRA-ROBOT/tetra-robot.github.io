@@ -2,15 +2,15 @@
   "fleet": {
     "repo": "https://github.com/TETRA-ROBOT/TetraFleetManagement",
     "ref": "main",
-    "commit": "9f48379a12e040d55878657077162bc702bc1d78",
-    "commit_date": "2026-12-15T12:18:41+09:00",
-    "built_at": "2026-12-16T01:10:50Z"
+    "commit": "9b072517a92f3112e46f515517bf94ebd9a5b4db",
+    "commit_date": "2026-12-22T10:33:38+09:00",
+    "built_at": "2026-12-22T09:01:12Z"
   },
   "single": {
     "repo": "https://github.com/TETRA-ROBOT/TetraSingleManagement",
-    "ref": "v26.11.3",
-    "commit": "0242c3ab62d64e073ba8644078f08b9c51ffe0f4",
-    "commit_date": "2026-11-25T10:00:32Z",
-    "built_at": "2026-12-16T01:10:50Z"
+    "ref": "v26.12.1",
+    "commit": "f7bf257ce05d5e2aa28b1a59f437b86d91786b93",
+    "commit_date": "2026-12-21T08:55:08+09:00",
+    "built_at": "2026-12-22T08:59:28Z"
   }
 }
