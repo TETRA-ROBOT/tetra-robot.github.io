@@ -101,6 +101,24 @@ h1 { font-size: clamp(36px, 5.6vw, 66px); line-height: 1.12; margin: 16px 0 20px
   font-size: 14px; color: var(--text); }
 .award-chip b { color: var(--yellow); }
 
+/* AI에게 질문하기: 첫 화면 버튼 + 스크롤하면 나오는 떠 있는 버튼 (떠 있는 쪽은 아래 스크립트가 복제한다) */
+.ask { position: relative; }
+.ask summary { list-style: none; user-select: none; }
+.ask summary::-webkit-details-marker { display: none; }
+.ask summary svg { width: 18px; height: 18px; color: var(--yellow); }
+.ask-menu { position: absolute; z-index: 10; left: 0; top: calc(100% + 10px); width: min(320px, calc(100vw - 32px)); padding: 8px;
+  border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ask-menu a, .ask-menu button { display: block; width: 100%; padding: 11px 12px; border: 0; border-radius: 10px; background: none; color: var(--text);
+  font: inherit; font-size: 15px; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
+.ask-menu a:hover, .ask-menu button:hover { background: var(--surface-2); }
+.ask-menu p { margin: 8px 12px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.ask-menu .ask-prompt { padding: 10px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
+.ask-float { position: fixed; z-index: 19; right: 20px; bottom: 20px; }
+.ask-float[hidden] { display: none; }
+.ask-float summary { border-radius: 999px; padding: 12px 18px; box-shadow: var(--shadow); }
+.ask-float .ask-menu { left: auto; right: 0; top: auto; bottom: calc(100% + 10px); }
+@media (max-width: 600px) { .cta .ask { flex-basis: 100%; } .ask-float { right: 16px; bottom: 16px; } }
+
 /* 3D viewer */
 .viewer { position: relative; aspect-ratio: 1 / 1; max-height: 560px; width: 100%; border-radius: 28px;
   background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--brand) 10%, var(--surface-2)), var(--bg) 72%);
@@ -381,6 +399,16 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
         <div class="cta">
           <a class="btn primary" href="#demo">브라우저에서 체험하기 →</a>
           <a class="btn" href="#lineup">모델 비교하기</a>
+          <details class="ask" id="ask">
+            <summary class="btn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l2.2 5.8L18 11l-5.8 2.2L10 19l-2.2-5.8L2 11l5.8-2.2zM19 14l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>AI에게 질문하기</summary>
+            <div class="ask-menu">
+              <a data-ask="https://claude.ai/new?q=" href="https://claude.ai/new" target="_blank" rel="noopener">Claude에서 열기 ↗</a>
+              <a data-ask="https://chatgpt.com/?q=" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT에서 열기 ↗</a>
+              <button type="button">AI용 프롬프트 복사</button>
+              <p class="ask-prompt">https://tetra-robot.github.io/llms-full.txt 는 TETRA 자율주행 로봇(AMR) 제품 안내 전문입니다. 읽고 이 문서를 근거로 한국어로 답변해 주세요.</p>
+              <p>AI 답변은 부정확할 수 있습니다. 도입 전 사양은 문의로 확인해 주세요.</p>
+            </div>
+          </details>
         </div>
         <div class="award-chip">🏆 <span><b>WIS 2022 과학기술정보통신부 장관상</b> · 산업통상자원부 장관상 2회</span></div>
       </div>
@@ -688,6 +716,31 @@ fetch('versions.json').then(r => r.ok ? r.json() : {}).then(versions => {
 }).catch(() => {});
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// AI에게 질문하기: AI 가 읽을 안내 전문은 llms-full.txt, 질문 앞머리는 .ask-prompt 의 글을 그대로 쓴다
+{
+  const ask = document.getElementById('ask');
+  const float = ask.cloneNode(true);
+  float.removeAttribute('id'); float.classList.add('ask-float'); float.hidden = true;
+  document.body.append(float);
+  const asks = [ask, float], prompt = ask.querySelector('.ask-prompt').textContent.trim();
+  asks.forEach(box => {
+    box.querySelectorAll('[data-ask]').forEach(a => { a.href = a.dataset.ask + encodeURIComponent(prompt); });
+    const copy = box.querySelector('button'), label = copy.textContent;
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(prompt); copy.textContent = '복사했습니다 ✓'; }
+      catch { getSelection().selectAllChildren(box.querySelector('.ask-prompt')); copy.textContent = '아래 글을 직접 복사해 주세요'; }
+      setTimeout(() => { copy.textContent = label; }, 2500);
+    });
+  });
+  document.addEventListener('click', e => asks.forEach(box => { if (!box.contains(e.target)) box.open = false; }));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') asks.forEach(box => { if (box.open) { box.open = false; box.querySelector('summary').focus(); } });
+  });
+  // 첫 화면 버튼이 보이는 동안은 떠 있는 버튼을 숨긴다
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { float.hidden = e.isIntersecting; if (float.hidden) float.open = false; }).observe(ask.querySelector('summary'));
+  else float.hidden = false;
+}
 
 // 스크롤하면 나타나기 · 숫자 올라가기 · 적재 막대 채우기
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
