@@ -1,1 +1,0 @@
-import{a as n}from"./index-DOW4Bs8G.js";import{r as o}from"./app-Bcs9ahPG.js";const e=o(null);let a=null;async function l(){try{e.value=(await n.get("/api/fleet/network")).data}catch{e.value=null}}function i(){return!e.value&&!a&&(a=l().finally(()=>a=null)),{mode:e,refresh:l,set(t){e.value=t}}}export{i as u};
