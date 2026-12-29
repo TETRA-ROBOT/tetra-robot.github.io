@@ -5,7 +5,7 @@
 #   ./scripts/update_demos.sh --only fleet     # 멀티관제만
 #   ./scripts/update_demos.sh --ref main       # 이번만 다른 판으로 (태그 v26.11.2, 브랜치 main, 커밋 해시)
 #   ./scripts/update_demos.sh --no-test        # 확인 시험 건너뛰기
-#   ./scripts/update_demos.sh --if-changed     # 기록된 판과 같으면 빌드하지 않음 (자동 갱신용)
+#   ./scripts/update_demos.sh --if-changed     # 원본 판도 이 저장소의 demos/ 코드도 기록과 같으면 빌드하지 않음 (자동 갱신용)
 #
 # 원본은 .upstream/<이름>/ 에 받는다 (git 에 넣지 않음). 결과:
 #   site/single, site/fleet   빌드한 데모
@@ -74,20 +74,25 @@ refresh_deps() {
 }
 
 declare -A RESULT=()
-# 기록된 "ref commit" (없으면 빈 줄)
+# 이 데모를 만드는 우리 쪽 코드(demos/<이름>, demos/shared)의 지문. 원본이 그대로여도 이것이 바뀌면 다시 빌드한다
+demo_hash() {
+  (cd "$ROOT" && git ls-files -z -- "demos/$1" demos/shared | xargs -0 git hash-object | sha1sum | cut -c1-12)
+}
+# 기록된 "ref commit demo" (없으면 빈 줄)
 locked() {
   python3 -c "import json,sys
-try: d=json.load(open('$ROOT/demos/sources.lock.json'))['$1']; print(d['ref'], d['commit'])
+try: d=json.load(open('$ROOT/demos/sources.lock.json'))['$1']; print(d['ref'], d['commit'], d.get('demo', ''))
 except Exception: print()"
 }
 build_one() {
-  local name="$1" url ref dir ui
+  local name="$1" url ref dir ui demo
   url="$(conf "$name" repo)"
   ref="$(resolve_ref "$url" "${REF_OVERRIDE:-$(conf "$name" ref)}")"
   dir="$UPSTREAM/$name"
   echo "[$name] $url @ $ref"
   checkout "$name" "$url" "$ref"
-  if [ "$IF_CHANGED" = 1 ] && [ "$(locked "$name")" = "$ref $(git -C "$dir" rev-parse HEAD)" ]; then
+  demo="$(demo_hash "$name")"
+  if [ "$IF_CHANGED" = 1 ] && [ "$(locked "$name")" = "$ref $(git -C "$dir" rev-parse HEAD) $demo" ]; then
     echo "[$name] 기록된 판과 같아 건너뜀"; return
   fi
   ui="$dir/$(conf "$name" ui_dir)"
@@ -96,7 +101,7 @@ build_one() {
     single) SINGLE_UI_DIR="$ui" SINGLE_SOURCE_REF="$ref" bash "$ROOT/demos/single/build.sh" ;;
     fleet)  FLEET_UI_DIR="$ui" FLEET_API_DIR="$dir/tetra-fleet-api" bash "$ROOT/demos/fleet/build.sh" ;;
   esac
-  RESULT[$name]="$ref $(git -C "$dir" rev-parse HEAD) $(git -C "$dir" log -1 --format=%cI)"
+  RESULT[$name]="$ref $(git -C "$dir" rev-parse HEAD) $(git -C "$dir" log -1 --format=%cI) $demo"
 }
 
 for name in single fleet; do
@@ -123,12 +128,12 @@ lock_path = os.path.join(root, 'demos/sources.lock.json')
 lock = json.load(open(lock_path)) if os.path.exists(lock_path) else {}
 sources = json.load(open(os.path.join(root, 'demos/sources.json')))
 for line in lines:
-    name, ref, commit, date = line.split()
+    name, ref, commit, date, demo = line.split()
     prev = lock.get(name, {})
-    # 원본이 그대로면 빌드 시각도 그대로 둔다 (바뀐 것이 없으면 git 에도 바뀐 것이 없게)
-    built_at = prev['built_at'] if prev.get('commit') == commit and prev.get('ref') == ref else \
+    # 원본과 우리 코드가 그대로면 빌드 시각도 그대로 둔다 (바뀐 것이 없으면 git 에도 바뀐 것이 없게)
+    built_at = prev['built_at'] if prev.get('commit') == commit and prev.get('ref') == ref and prev.get('demo') == demo else \
         datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    lock[name] = {'repo': sources[name]['repo'], 'ref': ref, 'commit': commit, 'commit_date': date, 'built_at': built_at}
+    lock[name] = {'repo': sources[name]['repo'], 'ref': ref, 'commit': commit, 'commit_date': date, 'demo': demo, 'built_at': built_at}
 text = json.dumps(dict(sorted(lock.items())), indent=2, ensure_ascii=False) + '\n'
 for p in (lock_path, os.path.join(root, 'site/versions.json')):
     open(p, 'w').write(text)
