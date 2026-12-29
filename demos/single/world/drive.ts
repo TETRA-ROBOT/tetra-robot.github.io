@@ -32,15 +32,19 @@ let channel: BroadcastChannel | null = null;
 /** 혼자 일하는 동안의 비상정지 (따라 하는 동안은 멀티관제 로봇의 값을 본다) */
 let stopped = false;
 let stoppedSince = '';
+/** 따라 하는 동안 이 탭에서 누른 비상정지. 멀티관제 탭이 반영한 값이 돌아올 때까지 1초는 이 값을 본다 */
+let asked: { active: boolean; at: number } | null = null;
 /** 화면에 마지막으로 알린 비상정지 상태 */
 let announcedStop = false;
 const mirrorListeners: Array<(robot: FleetSyncRobot | null) => void> = [];
 
 const mirroring = (): FleetSyncRobot | null => (mirror && Date.now() - mirror.at < FLEET_SYNC_STALE_MS ? mirror.robot : null);
 
+const mirroredStop = (m: NonNullable<typeof mirror>): boolean => (asked && m.at < asked.at + 1000 ? asked.active : m.robot.estop);
+
 /** 비상정지가 걸려 있는지 (GET /nav/activity 의 emergency_stop, 소켓 robot:emergencyStop) */
 export function emergencyStopActive(): boolean {
-  return mirroring()?.estop ?? stopped;
+  return mirroring() ? mirroredStop(mirror!) : stopped;
 }
 
 /**
@@ -60,6 +64,7 @@ function setStop(active: boolean): void {
   if (mirroring()) {
     const message: SingleStopMessage = { kind: 'single-estop', robotId, active };
     channel?.postMessage(message);
+    asked = { active, at: Date.now() };
     return;
   }
   if (active === stopped) return;
@@ -248,7 +253,7 @@ export function installDrive(robot: RosterRobot, modelKey: string): () => void {
     } else {
       if (mirror) {
         // 멀티관제 탭이 사라졌다: 마지막 자리에서 혼자 일하기로 (걸려 있던 비상정지는 그대로)
-        stopped = mirror.robot.estop;
+        stopped = mirroredStop(mirror);
         mirror = null;
         mirrorListeners.forEach((fn) => fn(null));
       }

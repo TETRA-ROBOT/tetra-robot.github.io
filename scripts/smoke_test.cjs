@@ -75,16 +75,27 @@ const CASES = [
       const count = await menu.count();
       if (count < 10) throw new Error(`메뉴가 너무 적음 (${count})`);
       const home = new URL(page.url()).pathname;
+      // 처음 하나에서 멈추지 않고 끝까지 눌러, 고칠 화면을 한 번에 보인다
+      const broken = [];
+      let errors = [];
+      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().split('\n')[0].slice(0, 160)); });
       for (let i = 0; i < count; i++) {
         const href = await menu.nth(i).getAttribute('href');
+        errors = [];
         await menu.nth(i).click();
         await page.waitForFunction((h) => location.hash.split('?')[0] === h.slice(h.indexOf('#')), href, { timeout: 10000 })
           .catch(() => { throw new Error(`메뉴 ${href} 로 가지 않음 (${page.url()})`); });
         await page.waitForTimeout(700);
         if (new URL(page.url()).pathname !== home) throw new Error(`메뉴 ${href} 를 누르니 데모를 벗어남: ${page.url()}`);
-        if (await page.getByText('화면 일부를 그리지 못했습니다').count()) throw new Error(`메뉴 ${href} 화면이 깨짐`);
+        if (await page.getByText('화면 일부를 그리지 못했습니다').count()) {
+          broken.push(`${href} (${errors[0] ?? '까닭 모름'})`);
+          await page.reload();
+          await menu.first().or(page.locator('input[type="password"]:visible')).first().waitFor({ timeout: 20000 });
+          if (await page.locator('input[type="password"]:visible').count()) { await login(page); await menu.first().waitFor({ timeout: 20000 }); }
+        }
         if (shots && href.endsWith('/monitor/map')) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, 'fleet-map.png') }); }
       }
+      if (broken.length) throw new Error(`깨진 화면: ${broken.join(', ')}`);
       await menu.first().click();
     },
   },

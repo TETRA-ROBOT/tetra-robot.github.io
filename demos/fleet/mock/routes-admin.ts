@@ -1,7 +1,7 @@
 /**
  * 시스템 관리 화면(AI 연결·백업·HTTPS·업데이트·외부 연동)이 처음 읽는 값. 데모에서는 보기만 되고 바꾸기는 막는다.
  */
-import { demoOnly, get, post, put } from './router';
+import { demoOnly, get, num, post, put } from './router';
 import { alerts, auditLogs, iso, maps, missions, pois, robots, users } from './state';
 
 get('/api/fleet/ai/status', () => ({
@@ -70,6 +70,25 @@ get('/api/fleet/sound/robots/:id', () => ({ sounds: [] }));
 get('/api/fleet/push', () => ({ public_key: '', devices: [] }));
 get('/api/fleet/system/single-console', () => ({ same_origin: true }));
 get('/api/fleet/missions/:id/handover-pins', () => null);
+get('/api/fleet/network', () => ({ closed: false, locked: false, updated_by: null, updated_at: null }));
+get('/api/fleet/email', () => ({ enabled: false, host: '', port: 587, security: 'STARTTLS', username: null, password_set: false, from: '', recipients: [], last_error: null, last_sent_at: null }));
+get('/api/fleet/reports/schedule', () => ({ enabled: false, period: 'WEEKLY', hour: 9, weekday: 1, lang: 'ko', tz_offset_min: new Date().getTimezoneOffset(), last_sent_at: null, last_error: null, recipients: 0 }));
+get('/api/fleet/sms', () => ({ enabled: false, url: '', content_type: 'JSON', body_template: '{"to":"{{to}}","from":"{{from}}","text":"{{text}}"}', auth_header: null, auth_value_set: false, sender: '', prefix: '[TETRA]', last_error: null, last_sent_at: null }));
+get('/api/fleet/media', () => ({ enabled: false, api_url: '', webrtc_url: '', record: true, record_days: 90 }));
+get('/api/fleet/devices/safety', () => ({ approval: 'ONE', warning_sound_id: null, warning_sec: 3, require_heat: false }));
+get('/api/fleet/robot-autonomy', () => ({ config: { watchdog_enabled: false, timeout_sec: 30, action: 'stop', schedule_sync: false }, robots: [], runs: [] }));
+get('/api/fleet/work-hours/sites/:id', () => ({ enabled: false, days: [1, 2, 3, 4, 5], start: '09:00', end: '18:00', allow_urgent: true }));
+get('/api/fleet/plc/opcua/certificate', () => ({ available: false, error: null, thumbprint: null, subject: null }));
+get('/api/fleet/records/retention', () => {
+  const days = { missions: 180, simMissions: 30, alerts: 180, simAlerts: 30, audit: 365, logs: 30, tracks: 30, measurements: 90, messages: 90 };
+  return { days, defaults: days, env: days, saved: {}, last_run: null };
+});
+get('/api/fleet/replay', ({ query }) => ({ site_id: num(query.site_id), site_name: '', from: num(query.from), to: num(query.to), robots: [], spaces: [], missions: [], alerts: [] }));
+get('/api/fleet/system/remote', () => ({ ssh: false, sftp: false, targets: [], sessions: [] }));
+put('/api/fleet/system/remote', () => demoOnly('원격 접속'));
+post('/api/fleet/system/remote/sessions', () => demoOnly('원격 접속'));
+get('/api/fleet/system/robot-updates', () => ({ active: false, run: null, robots: [] }));
+post('/api/fleet/system/robot-updates', () => demoOnly('로봇 소프트웨어 업데이트'));
 // 관제 PC 사용률: 값이 없으면 화면에 "—" 만 보인다
 get('/api/fleet/stats/server', () => ({
   at: iso(), cpu_usage: Math.round(18 + 6 * Math.sin(Date.now() / 20_000)), memory_usage: 41, disk_usage: 37,

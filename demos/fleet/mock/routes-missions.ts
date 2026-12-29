@@ -93,6 +93,21 @@ function nextRun(s: Record<string, any>): string | null {
 }
 
 get('/api/fleet/schedules', () => schedules);
+/** 앞으로 며칠 동안 보낼 시각 (겹치는 예약 찾기는 하지 않는다) */
+get('/api/fleet/schedules/plan', ({ query }) => {
+  const runs: Record<string, any>[] = [];
+  for (const s of schedules as Record<string, any>[]) {
+    if (!s.enabled || s.mode !== 'TIME' || !s.time) continue;
+    const [h, m] = String(s.time).split(':').map(Number);
+    for (let i = 0; i <= (Number(query.days) || 7); i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      d.setHours(h, m, 0, 0);
+      if (d.getTime() > Date.now() && (s.weekdays ?? []).includes(d.getDay())) runs.push({ schedule_id: s.id, name: s.preset_name, at: iso(d.getTime()), robot_id: s.robot_id, group_id: s.group_id });
+    }
+  }
+  return { runs: runs.sort((a, b) => a.at.localeCompare(b.at)), conflicts: [] };
+});
 post('/api/fleet/schedules', ({ body }) => {
   const preset = presetOf(String(body?.preset_id));
   const s: Record<string, any> & { id: number } = { id: nextId('schedule'), preset_id: preset.id, preset_name: preset.name, mode: body?.mode ?? 'TIME', run_count: 0, weekdays: body?.weekdays ?? [], time: body?.time ?? '09:00', tz_offset: body?.tz_offset ?? 0, robot_id: body?.robot_id ?? null, group_id: body?.group_id ?? null, enabled: body?.enabled ?? true, last_run_at: null, last_result: null, last_mission_id: null };
