@@ -2,6 +2,7 @@
  * 가짜 서버의 주소 → 처리 함수 표. 모르는 주소는 GET 이면 비어 있는 값, 쓰기면 성공으로 답한다 (console.debug 로 남김).
  */
 import { HttpError } from './events';
+import { markDemoTodo } from '../../shared/demo-bar';
 
 export interface Ctx {
   params: Record<string, string>;
@@ -62,6 +63,8 @@ function emptyFor(path: string): unknown {
 
 export async function handle(method: string, path: string, query: Record<string, string>, body: unknown): Promise<{ status: number; data: unknown }> {
   const m = method.toUpperCase();
+  if (m === 'POST' && (path === '/api/fleet/missions' || /\/presets\/\d+\/run$/.test(path))) markDemoTodo('send');
+  if (m === 'POST' && /\/release-hold$/.test(path)) markDemoTodo('stop');
   for (const r of routes) {
     if (r.method !== m) continue;
     const match = r.re.exec(path);

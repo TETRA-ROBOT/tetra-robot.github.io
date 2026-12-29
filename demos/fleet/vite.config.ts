@@ -30,10 +30,12 @@ const importFromUi = async (id: string) => import(pathToFileURL(uiRequire.resolv
  * - 서비스 워커 등록은 데모에서 하지 않는다 ('/sw.js' 는 다른 사이트 범위를 건드린다)
  */
 // [원본 src 안의 파일, 찾을 글, 바꿀 글]. 찾을 글이 없으면(원본이 바뀌면) 빌드를 멈춘다
-const SUBPATH_FIXES: [string, string, string][] = [
+const SUBPATH_FIXES: [rel: string, from: string, to: string, optional?: 'optional'][] = [
   ['components/map/robot-model.ts', '`/models/tetra-', '`./models/tetra-'],
   ['composables/useTheme.ts', '`/favicon-', '`./favicon-'],
   ['app.ts', "navigator.serviceWorker.register('/sw.js')", 'Promise.resolve()'],
+  // 화면을 다시 여는 코드가 해시(#) 없는 주소로 옮겨 GitHub Pages 의 404 로 갔다. 원본이 스스로 고치면 없어질 줄이라 못 찾아도 넘어간다
+  ['composables/useScreenRecovery.ts', 'window.location.assign(target);', '{ window.location.hash = `#${target}`; window.location.reload(); }', 'optional'],
 ];
 
 function subPathFixes(): Plugin {
@@ -49,13 +51,14 @@ function subPathFixes(): Plugin {
       if (!file.startsWith(src)) return null;
       const fix = SUBPATH_FIXES.find(([rel]) => file === src + rel);
       if (!fix) return null;
-      const [rel, from, to] = fix;
+      const [rel, from, to, optional] = fix;
+      if (!code.includes(from) && optional) return null;
       if (!code.includes(from)) throw new Error(`[fleet-demo] 원본 ${rel} 에서 바꿀 자리를 못 찾음: ${from}`);
       done.add(rel);
       return { code: code.replace(from, to), map: null };
     },
     buildEnd(error) {
-      const missed = SUBPATH_FIXES.map(([rel]) => rel).filter((rel) => !done.has(rel));
+      const missed = SUBPATH_FIXES.filter(([rel, , , optional]) => !optional && !done.has(rel)).map(([rel]) => rel);
       if (!error && missed.length) throw new Error(`[fleet-demo] 하위 경로 고치기가 적용되지 않음: ${missed.join(', ')}`);
     },
   };

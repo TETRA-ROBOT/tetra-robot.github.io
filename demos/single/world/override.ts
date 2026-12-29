@@ -17,6 +17,7 @@ import { TASK_ROUTES } from '@mock/tasks';
 import type { MockResponse } from '@mock/routes';
 import { HEIGHT, ORIGIN, PLACES, RESOLUTION, WIDTH, ZONES, buildFloorPixels, insidePolygon, modelKey, type Place, type RosterRobot } from '../../shared/world';
 import { AISLE_EDGES, AISLE_NODES } from '../../shared/aisles';
+import { demoErrors, emergencyStopActive } from './drive';
 
 type Row = Record<string, any>;
 type Handler = (request: { body: Row; params: Record<string, string>; query: Record<string, string> }) => unknown;
@@ -204,7 +205,21 @@ export function overrideRequest(method: string, path: string, upstream: () => Mo
       ? { body: { available: false, kind: null, reason: 'not_docked' } }
       : { status: 409, body: { message: '도크 안에 있지 않습니다.' } };
   }
+  // 비상정지 중에는 실제 API(lib/robot/motion-gate.ts)처럼 이동을 받지 않는다
+  if (method === 'PUT' && emergencyStopActive() && /^\/nav\/(to\/\d+|gps|resume)$/.test(path)) {
+    return { status: 409, body: { success: false, message: '비상정지 중입니다. 정지를 푼 뒤 다시 시도하세요' } };
+  }
   if (method !== 'GET') return null;
+  if (path === '/robot/errors') return { body: { errors: demoErrors() } };
+  if (path === '/nav/activity') {
+    // 원본 목업은 비상정지를 늘 false 로, 장애물은 이동 중 30초마다 번갈아 답한다. 데모 로봇은 실제로 멈추지 않으므로 장애물은 뺀다
+    const result = upstream();
+    return { ...result, body: { ...(result.body as Row), emergency_stop: emergencyStopActive(), obstacle: null } };
+  }
+  if (path === '/ros-domain') {
+    const result = upstream();
+    return { ...result, body: { ...(result.body as Row), conflict: null } };
+  }
   if (path === '/map' && Number(status.map_id) === MAP_ID) return { body: warehouseGrid() };
   if (path === `/map/${MAP_ID}`) {
     const result = upstream();

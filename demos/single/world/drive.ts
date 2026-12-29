@@ -3,6 +3,7 @@
  * - 혼자 열었을 때: route-sim.ts 가 창고 통로를 따라 일한다.
  * - 멀티관제 데모에서 "로봇 화면 열기"로 열었을 때: 그 탭이 BroadcastChannel 로 보내는 같은 로봇의 상태를 그대로 따라 한다.
  *   3초 넘게 소식이 없으면(멀티관제 탭을 닫음) 마지막 자리에서 혼자 일하기로 돌아간다.
+ * - 비상정지를 누르면 풀 때까지 그 자리에 선다. 따라 하는 중이면 멀티관제 탭에 알려 그쪽 로봇을 세운다.
  *
  * 원본 목업(mock/socket.ts)은 1초마다 status.robot_x 등을 원 위 자리로 덮어쓰고 robot:tf 를 보낸다.
  * 그래서 status 의 위치·배터리 칸을 읽기 전용 접근자로 바꾸고(원본이 쓰는 값은 버림), 나가는 소켓 이벤트도 지금 값으로 바꿔 끼운다.
@@ -10,22 +11,62 @@
 import { status, statusLogs } from '@mock/data';
 import { mockActivity } from '@mock/route-graph';
 import { hub } from '../shims/socket-hub';
-import { FLEET_SYNC_CHANNEL, FLEET_SYNC_STALE_MS, PLACES, type FleetSyncMessage, type FleetSyncRobot, type RosterRobot } from '../../shared/world';
+import { markDemoTodo } from '../../shared/demo-bar';
+import { FLEET_SYNC_CHANNEL, FLEET_SYNC_STALE_MS, PLACES, type FleetSyncMessage, type FleetSyncRobot, type RosterRobot, type SingleStopMessage } from '../../shared/world';
 import { RouteSim } from './route-sim';
 
 type Row = Record<string, any>;
 
 const SIM_MS = 100;
 const EMIT_MS = 200;
+/** 이동 취소·비상정지 해제 뒤 자기 일로 돌아가기까지 (초) */
+const AFTER_STOP_S = 15;
 
 let sim: RouteSim;
 let mirror: { robot: FleetSyncRobot; at: number } | null = null;
 let lastLed = '';
 let lastPlanKey = '';
 let planTicks = 0;
+let robotId = 0;
+let channel: BroadcastChannel | null = null;
+/** 혼자 일하는 동안의 비상정지 (따라 하는 동안은 멀티관제 로봇의 값을 본다) */
+let stopped = false;
+let stoppedSince = '';
+/** 화면에 마지막으로 알린 비상정지 상태 */
+let announcedStop = false;
 const mirrorListeners: Array<(robot: FleetSyncRobot | null) => void> = [];
 
 const mirroring = (): FleetSyncRobot | null => (mirror && Date.now() - mirror.at < FLEET_SYNC_STALE_MS ? mirror.robot : null);
+
+/** 비상정지가 걸려 있는지 (GET /nav/activity 의 emergency_stop, 소켓 robot:emergencyStop) */
+export function emergencyStopActive(): boolean {
+  return mirroring()?.estop ?? stopped;
+}
+
+/**
+ * 데모의 현재 오류 목록. 원본 목업은 화면을 시험하려고 IMU 끊김·ROS 도메인 겹침·주행 재시도를 늘 띄우지만,
+ * 처음 온 사람에게는 고장 난 로봇으로 보인다. 데모는 정상으로 시작하고 비상정지를 눌렀을 때만 오류를 보인다
+ */
+export function demoErrors(): Row[] {
+  if (!emergencyStopActive()) return [];
+  return [{
+    key: 'EMERGENCY_STOP_WEB', code: 'EMERGENCY_STOP_WEB', level: 'FATAL', params: {}, since: stoppedSince || new Date().toISOString(),
+    description: 'Web emergency stop is active', hint: 'Release it with the emergency stop button at the top of the screen',
+  }];
+}
+
+function setStop(active: boolean): void {
+  markDemoTodo(active ? 'stop' : 'clear');
+  if (mirroring()) {
+    const message: SingleStopMessage = { kind: 'single-estop', robotId, active };
+    channel?.postMessage(message);
+    return;
+  }
+  if (active === stopped) return;
+  stopped = active;
+  // 풀어도 바로 달리지 않는다: 실제 로봇도 멈춘 일은 사람이 다시 시킨다. 데모는 잠시 서 있다가 자기 일로 돌아간다
+  sim.hold(AFTER_STOP_S);
+}
 
 interface View {
   x: number;
@@ -96,6 +137,20 @@ function outgoing(event: string, args: any[]): any[] | null {
       if (!data || !Array.isArray(data.boxes)) return args;
       return [{ ...data, boxes: data.boxes.filter((b: Row) => b.source === 'registered').map((b: Row) => ({ ...b, mismatch_m: null })) }];
     }
+    case 'robot:emergencyStop': return [{ active: emergencyStopActive() }];
+    case 'robot:errors': return [{ errors: demoErrors() }];
+    case 'robot:hardwareHealth': {
+      // 원본 목업은 IMU 를 끊긴 것으로 보낸다
+      const data = args[0] as Row | undefined;
+      if (!data || !Array.isArray(data.items)) return args;
+      return [{ ...data, items: data.items.map((item: Row) => (item.ok ? item : { ...item, ok: true, age_ms: 60 })) }];
+    }
+    case 'robot:wifi': {
+      // 원본 목업은 1분마다 신호가 약해지다 끊긴다
+      const data = args[0] as Row | undefined;
+      if (!data || typeof data !== 'object') return args;
+      return [{ ...data, wifi_connected: 1, wifi_ssid: 'TETRA-DEMO', wifi_signal: 82, wifi_rssi: -49, wifi_bitrate: 164, wifi_ping_ms: 6, wifi_ping_loss: 0, wifi_roams: 0, wifi_disconnects: 0 }];
+    }
     default: return args;
   }
 }
@@ -105,6 +160,15 @@ function emitNow(): void {
   if (!server) return;
   const v = view();
   server.emit('robot:tf', tf(v));
+  const stop = emergencyStopActive();
+  if (stop !== announcedStop) {
+    announcedStop = stop;
+    if (stop) stoppedSince = new Date().toISOString();
+    // 비상정지는 하던 이동을 끝낸다 (원본 목업의 "이동 중" 배너를 내린다)
+    if (stop && mockActivity.current?.type === 'move') mockActivity.current = null;
+    server.emit('robot:emergencyStop', { active: stop });
+    server.emit('robot:errors', { errors: demoErrors() });
+  }
   const ledState = led(v);
   if (ledState.name !== lastLed) {
     lastLed = ledState.name;
@@ -120,9 +184,9 @@ function emitNow(): void {
   }
 }
 
-function listenFleet(robotId: number): void {
+function listenFleet(): void {
   if (typeof BroadcastChannel === 'undefined') return;
-  const channel = new BroadcastChannel(FLEET_SYNC_CHANNEL);
+  channel = new BroadcastChannel(FLEET_SYNC_CHANNEL);
   channel.onmessage = (event: MessageEvent<FleetSyncMessage>) => {
     const robot = event.data?.kind === 'fleet-robots' ? event.data.robots.find((r) => r.id === robotId) : undefined;
     if (!robot) return;
@@ -145,15 +209,19 @@ function reseedStatusLogs(robot: RosterRobot, modelKey: string): void {
   }
 }
 
-/** 화면에서 보낸 이동·취소를 혼자 도는 로봇에도 반영한다 (멀티관제를 따라 하는 동안은 따라 하기가 우선) */
+/** 화면에서 보낸 비상정지는 늘, 이동·취소는 혼자 도는 로봇에도 반영한다 (멀티관제를 따라 하는 동안은 따라 하기가 우선) */
 export function observeRequest(method: string, path: string): void {
-  if (mirroring()) return;
+  if (method === 'PUT' && path === '/nav/emergency-stop') return setStop(true);
+  if (method === 'PUT' && path === '/nav/emergency-stop/clear') return setStop(false);
+  if (emergencyStopActive()) return;
   const to = /^\/nav\/to\/(\d+)$/.exec(path);
+  if (method === 'PUT' && to) markDemoTodo('send');
+  if (mirroring()) return;
   if (method === 'PUT' && to) {
     const place = PLACES[Number(to[1]) - 1];
     if (place) sim.goTo(place.name);
   } else if (method === 'PUT' && path === '/nav/cancel') {
-    sim.hold(15);
+    sim.hold(AFTER_STOP_S);
   }
 }
 
@@ -165,9 +233,10 @@ export function onMirrorChange(listener: (robot: FleetSyncRobot | null) => void)
 /** 원본 목업 소켓을 붙이기 전에 부른다 (상태 추적 기록을 채울 때부터 이 현장 위치를 쓰게) */
 export function installDrive(robot: RosterRobot, modelKey: string): () => void {
   sim = new RouteSim(robot, modelKey);
+  robotId = robot.id;
   installStatusAccessors();
   hub.outgoing = outgoing;
-  listenFleet(robot.id);
+  listenFleet();
   let last = performance.now();
   setInterval(() => {
     const now = performance.now();
@@ -178,12 +247,13 @@ export function installDrive(robot: RosterRobot, modelKey: string): () => void {
       sim.resumeFrom(m);
     } else {
       if (mirror) {
-        // 멀티관제 탭이 사라졌다: 마지막 자리에서 혼자 일하기로
+        // 멀티관제 탭이 사라졌다: 마지막 자리에서 혼자 일하기로 (걸려 있던 비상정지는 그대로)
+        stopped = mirror.robot.estop;
         mirror = null;
         mirrorListeners.forEach((fn) => fn(null));
       }
       const wasDriving = sim.mode === 'drive';
-      sim.step(dt);
+      if (!stopped) sim.step(dt);
       // 화면에서 보낸 이동이 끝나면 원본 목업의 "이동 중" 표시(배너)를 내린다
       if (wasDriving && sim.mode !== 'drive' && mockActivity.current?.type === 'move') mockActivity.current = null;
     }

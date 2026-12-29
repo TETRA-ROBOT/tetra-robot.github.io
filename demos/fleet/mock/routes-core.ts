@@ -111,7 +111,8 @@ post('/api/fleet/robots/:id/single-console', ({ params }) => {
   audit('SINGLE_CONSOLE_OPEN', { robot_id: r.id, target_type: 'ROBOT', target_id: String(r.id), detail: { name: r.name, ip: r.ip_address } });
   const scheme = url.protocol === 'https:' ? 'https' : 'http';
   const port = Number(url.port) || (scheme === 'https' ? 443 : 80);
-  return { success: true, url: url.pathname + url.search, port, scheme };
+  // same_origin: 관제 화면과 같은 포트로 여는 설정과 같게 답한다. 아니면 화면이 "공유기에서 포트를 넘기라"고 안내하는데 데모에는 맞지 않는다
+  return { success: true, url: url.pathname + url.search, port, scheme, same_origin: true };
 });
 post('/api/fleet/robots/scan', () => ({ robots: [], scanned: 0 }));
 

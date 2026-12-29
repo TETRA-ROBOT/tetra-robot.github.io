@@ -56,3 +56,22 @@ get('/api/fleet/integrations/tokens', () => []);
 get('/api/fleet/integrations/webhooks', () => []);
 post('/api/fleet/integrations/tokens', () => demoOnly('외부 연동 토큰'));
 post('/api/fleet/integrations/webhooks', () => demoOnly('웹훅'));
+
+// ------------------------------------------------------------------ 데모에 없는 기능의 빈 값
+// router.ts 의 emptyFor 는 주소 끝의 s 로 목록인지 짐작한다. 짐작이 틀리는 주소는 여기서 원본 화면이 기대하는 모양으로 답한다
+// (화재 경보가 {} 로 와서 목록으로 쓰다 첫 화면이 깨졌다)
+for (const p of [
+  '/api/fleet/fire-alarm', '/api/fleet/alert-escalation', '/api/fleet/settings/robot-charge',
+  '/api/fleet/devices/robots/:id', '/api/fleet/messages/robots/:id',
+]) get(p, () => []);
+get('/api/fleet/event-rules', () => ({ rules: [], fires: [] }));
+get('/api/fleet/messages/settings', () => ({ enabled: false, ca_fingerprint: null }));
+get('/api/fleet/sound/robots/:id', () => ({ sounds: [] }));
+get('/api/fleet/push', () => ({ public_key: '', devices: [] }));
+get('/api/fleet/system/single-console', () => ({ same_origin: true }));
+get('/api/fleet/missions/:id/handover-pins', () => null);
+// 관제 PC 사용률: 값이 없으면 화면에 "—" 만 보인다
+get('/api/fleet/stats/server', () => ({
+  at: iso(), cpu_usage: Math.round(18 + 6 * Math.sin(Date.now() / 20_000)), memory_usage: 41, disk_usage: 37,
+  cpu_count: 8, memory_total: 16 * 1024 ** 3, process_memory: 310 * 1024 ** 2, load_1m: 0.62,
+}));

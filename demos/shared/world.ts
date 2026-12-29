@@ -142,6 +142,15 @@ export interface FleetSyncRobot {
   state: string;
   /** 지금 가는 길 (지도 좌표). 없으면 빈 배열 */
   path: Array<[number, number]>;
+  /** 비상정지가 걸려 있는지 (멀티관제 estop_latched) */
+  estop: boolean;
+}
+
+/** 싱글관제 데모 탭 → 멀티관제 데모 탭: 따라 하는 로봇의 비상정지를 걸거나 푼다 */
+export interface SingleStopMessage {
+  kind: 'single-estop';
+  robotId: number;
+  active: boolean;
 }
 
 export interface FleetSyncMessage {
