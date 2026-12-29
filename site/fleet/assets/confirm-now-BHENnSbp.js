@@ -1,0 +1,1 @@
+import{e$ as e,y as t}from"./app-PFQDZL60.js";import{t as c}from"./main-DfbNiZv8.js";function s(r){const n=performance.now(),o=window.confirm(r);return e(o,performance.now()-n)&&t().showToast(c("브라우저가 확인 창을 막고 있어 할 수 없습니다. 화면을 새로 고침하면 다시 물어봅니다."),"warning"),o}export{s as c};
