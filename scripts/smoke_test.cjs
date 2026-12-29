@@ -16,6 +16,18 @@ const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
 
+const pose = (page) => page.evaluate(() => fetch('/nav').then((r) => r.json()).then((d) => ({ x: d.translation.x, y: d.translation.y })));
+const moved = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** 로그인 화면에 "아무 글자나" 안내가 보이고, 들어오면 사라지는지 */
+async function loginWithHint(page, bar) {
+  await page.locator('input[type="password"]:visible').first().waitFor({ timeout: 20000 });
+  await page.locator(`${bar} .login`).waitFor({ timeout: 5000 });
+  await login(page);
+  await page.waitForFunction(() => !location.hash.includes('login'), null, { timeout: 20000 });
+  await page.locator(`${bar} .login`).waitFor({ state: 'hidden', timeout: 5000 });
+}
+
 const CASES = [
   {
     name: 'landing', path: '',
@@ -24,8 +36,7 @@ const CASES = [
   {
     name: 'single', path: 'single/',
     async check(page) {
-      await login(page);
-      await page.waitForFunction(() => !location.hash.includes('login'), null, { timeout: 20000 });
+      await loginWithHint(page, '#tetra-demo-banner');
       await page.getByText('비상정지').first().waitFor({ timeout: 20000 });
       // 원본 목업(사무실 지도, 원을 도는 로봇)이 아니라 멀티관제와 같은 창고 현장으로 바꿔 끼워졌는지 (demos/single/world)
       const world = await page.evaluate(async () => {
@@ -35,14 +46,46 @@ const CASES = [
       });
       if (world.width !== 800 || !world.names.includes('충전소 1') || !world.names.includes('출고장 1')) throw new Error(`창고 지도·장소가 아님: ${JSON.stringify({ width: world.width, names: world.names })}`);
       if (!(world.x > 1 && world.x < 39 && world.y > 1 && world.y < 23)) throw new Error(`로봇이 창고 안에 있지 않음: (${world.x}, ${world.y})`);
+      // 고장 난 로봇처럼 시작하지 않는지 (원본 목업의 시험용 오류가 새지 않게)
+      await page.waitForTimeout(3000);
+      if (await page.locator('#header-error-chip').isVisible()) throw new Error('오류 표시가 켜진 채 시작함');
+      // 비상정지: 누르면 멈춰 있고 이동도 받지 않으며, 풀면 버튼이 돌아온다
+      const stop = page.locator('#header-emergency-stop');
+      await stop.click();
+      await page.locator('#header-emergency-stop.emergency-latched').waitFor({ timeout: 5000 });
+      const from = await pose(page);
+      await page.waitForTimeout(5000);
+      const to = await pose(page);
+      if (moved(from, to) > 0.01) throw new Error(`비상정지 뒤에도 움직임: ${JSON.stringify(from)} → ${JSON.stringify(to)}`);
+      const state = await page.evaluate(() => fetch('/nav/activity').then((r) => r.json()));
+      if (!state.emergency_stop) throw new Error('비상정지 상태가 유지되지 않음');
+      if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, 'single-estop.png') }); }
+      await stop.click();
+      await page.locator('#header-emergency-stop:not(.emergency-latched)').waitFor({ timeout: 5000 });
     },
   },
   {
     name: 'fleet', path: 'fleet/',
     async check(page) {
-      await login(page);
+      await loginWithHint(page, '#tetra-demo-ribbon');
       await page.waitForFunction(() => location.hash.includes('/monitor'), null, { timeout: 20000 });
       await page.getByText('TETRA-', { exact: false }).first().waitFor({ timeout: 20000 });
+      // 메뉴를 하나씩 모두 눌러, 데모 주소를 벗어나지 않고 "화면 일부를 그리지 못했습니다" 띠가 없는지 본다
+      const menu = page.locator('[data-tour="app-navigation"] a.v-list-item');
+      const count = await menu.count();
+      if (count < 10) throw new Error(`메뉴가 너무 적음 (${count})`);
+      const home = new URL(page.url()).pathname;
+      for (let i = 0; i < count; i++) {
+        const href = await menu.nth(i).getAttribute('href');
+        await menu.nth(i).click();
+        await page.waitForFunction((h) => location.hash.split('?')[0] === h.slice(h.indexOf('#')), href, { timeout: 10000 })
+          .catch(() => { throw new Error(`메뉴 ${href} 로 가지 않음 (${page.url()})`); });
+        await page.waitForTimeout(700);
+        if (new URL(page.url()).pathname !== home) throw new Error(`메뉴 ${href} 를 누르니 데모를 벗어남: ${page.url()}`);
+        if (await page.getByText('화면 일부를 그리지 못했습니다').count()) throw new Error(`메뉴 ${href} 화면이 깨짐`);
+        if (shots && href.endsWith('/monitor/map')) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, 'fleet-map.png') }); }
+      }
+      await menu.first().click();
     },
   },
 ];

@@ -74,6 +74,18 @@ async function run(origin, browser, step) {
   }
   await shot(single, 'sync-2-single-mirroring');
 
+  step('싱글관제 탭의 비상정지가 멀티관제 로봇을 세움');
+  const stop = single.locator('#header-emergency-stop');
+  await stop.click();
+  await single.locator('#header-emergency-stop.emergency-latched').waitFor({ timeout: 5000 });
+  await single.waitForTimeout(500);
+  const s1 = await fleetVsSingle(single, ROBOT.id);
+  await single.waitForTimeout(4000);
+  const s2 = await fleetVsSingle(single, ROBOT.id);
+  if (moved(s1.fleet, s2.fleet) > 0.01) throw new Error('비상정지 뒤에도 멀티관제 로봇이 움직임');
+  await stop.click();
+  await single.locator('#header-emergency-stop:not(.emergency-latched)').waitFor({ timeout: 5000 });
+
   step('멀티관제 탭을 닫으면 혼자 일하기로');
   await fleet.close();
   await single.waitForFunction((name) => document.querySelector('#tetra-demo-banner .msg')?.textContent?.includes(`데모 모드 · ${name}`), ROBOT.name, { timeout: 8000 });
