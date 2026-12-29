@@ -1,8 +1,9 @@
 {
   "single": {
     "repo": "https://github.com/TETRA-ROBOT/TetraSingleManagement",
-    "ref": "latest",
-    "ui_dir": "tetra-single-ui"
+    "ref": "main",
+    "ui_dir": "tetra-single-ui",
+    "note": "버튼 이름(정지 풀기)·화면 용어를 고친 판이 아직 배포판으로 나오지 않아 main 을 따른다. 다음 배포판이 나오면 \"latest\" 로 되돌린다."
   },
   "fleet": {
     "repo": "https://github.com/TETRA-ROBOT/TetraFleetManagement",

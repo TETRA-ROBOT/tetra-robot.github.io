@@ -14,9 +14,9 @@ export function mountDemoBanner(robotName: string): (mirroring: boolean) => void
     todos: [
       { key: 'send', label: '지도의 장소를 눌러 보내기' },
       { key: 'stop', label: '위쪽 [비상정지]로 로봇 멈추기' },
-      { key: 'clear', label: '같은 버튼을 다시 눌러 정지 풀기' },
+      { key: 'clear', label: '같은 버튼을 길게 눌러 정지 풀기' },
     ],
-    floatBottom: 100, // 지도 오른쪽 아래의 확대·축소 버튼 위
+    floatBottom: 132, // 지도 오른쪽 아래의 확대·축소 버튼과 [전체 보기] 위
     isHome: (hash) => /^#?\/?(\?|$)/.test(hash),
   });
   return (mirroring: boolean) => {

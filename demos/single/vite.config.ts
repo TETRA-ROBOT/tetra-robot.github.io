@@ -46,6 +46,7 @@ const NODE_SHIMS: Record<string, string> = {
   child_process: path.join(SHIMS, 'node-misc.ts'),
   url: path.join(SHIMS, 'node-misc.ts'),
   crypto: path.join(SHIMS, 'node-misc.ts'),
+  https: path.join(SHIMS, 'node-misc.ts'),
   'socket.io': path.join(SHIMS, 'socket.io-server.ts'),
   net: path.join(SHIMS, 'net.ts'),
 };

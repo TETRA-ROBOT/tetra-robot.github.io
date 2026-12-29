@@ -1,0 +1,1 @@
+async function c(e){var a;const o=((a=await e("/nav/activity"))==null?void 0:a.data)??{},t=o.activity??null,n=o.following??null;return{emergencyStop:!!o.emergency_stop,busy:!!(t||n),activity:t,following:n}}export{c as r};

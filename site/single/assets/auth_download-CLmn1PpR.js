@@ -1,0 +1,1 @@
+import{Q as t}from"./main-BGfPE9wR.js";import{s}from"./save-file-CDwITnoI.js";function a(e,n){const o=/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(e||"");return o?decodeURIComponent(o[1]):n}async function c(e,n){const o=await t.get(e,{responseType:"blob"});await s(o.data,a(o.headers["content-disposition"],n))}export{c as d};

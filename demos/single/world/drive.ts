@@ -127,6 +127,12 @@ function installStatusAccessors(): void {
   }
 }
 
+/** 원본 목업은 칩 색을 보려고 꺼진 노드를 섞는다. 데모는 모두 도는 것으로 (안 그러면 상태 창이 "확인 필요"로 시작한다) */
+export function runningNodes(snapshot: Row): Row {
+  if (!Array.isArray(snapshot?.nodes)) return snapshot;
+  return { ...snapshot, nodes: snapshot.nodes.map((node: Row) => (node.isLifecycle ? { ...node, state: 'active' } : node)) };
+}
+
 /** 나가는 소켓 이벤트 중 위치·배터리·LED·충전기 보호 구역을 이 현장 값으로 바꾼다 */
 function outgoing(event: string, args: any[]): any[] | null {
   const v = view();
@@ -150,6 +156,7 @@ function outgoing(event: string, args: any[]): any[] | null {
       if (!data || !Array.isArray(data.items)) return args;
       return [{ ...data, items: data.items.map((item: Row) => (item.ok ? item : { ...item, ok: true, age_ms: 60 })) }];
     }
+    case 'robot:rosNodes': return [runningNodes(args[0] as Row)];
     case 'robot:wifi': {
       // 원본 목업은 1분마다 신호가 약해지다 끊긴다
       const data = args[0] as Row | undefined;

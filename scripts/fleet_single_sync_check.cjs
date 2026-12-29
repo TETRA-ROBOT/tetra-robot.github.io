@@ -83,7 +83,7 @@ async function run(origin, browser, step) {
   await single.waitForTimeout(4000);
   const s2 = await fleetVsSingle(single, ROBOT.id);
   if (moved(s1.fleet, s2.fleet) > 0.01) throw new Error('비상정지 뒤에도 멀티관제 로봇이 움직임');
-  await stop.click();
+  await stop.click({ delay: 2000 }); // 푸는 것은 1.5초 길게 누르기
   await single.locator('#header-emergency-stop:not(.emergency-latched)').waitFor({ timeout: 5000 });
 
   step('멀티관제 탭을 닫으면 혼자 일하기로');

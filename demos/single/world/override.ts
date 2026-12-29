@@ -17,7 +17,7 @@ import { TASK_ROUTES } from '@mock/tasks';
 import type { MockResponse } from '@mock/routes';
 import { HEIGHT, ORIGIN, PLACES, RESOLUTION, WIDTH, ZONES, buildFloorPixels, insidePolygon, modelKey, type Place, type RosterRobot } from '../../shared/world';
 import { AISLE_EDGES, AISLE_NODES } from '../../shared/aisles';
-import { demoErrors, emergencyStopActive } from './drive';
+import { demoErrors, emergencyStopActive, runningNodes } from './drive';
 
 type Row = Record<string, any>;
 type Handler = (request: { body: Row; params: Record<string, string>; query: Record<string, string> }) => unknown;
@@ -163,6 +163,8 @@ export function applyWorldOverride(robot: RosterRobot): void {
   maps[0].map_name = WAREHOUSE_MAP_NAME;
   maps[0].map_filepath = 'warehouse-1f';
   applyModel(robot);
+  // 원본의 처음 쓰는 순서 안내 대신 데모 안내 상자(banner.ts)의 해 볼 일을 보인다
+  if ('use_first_run_guide' in status) (status as Row).use_first_run_guide = 0;
   const ids = applyLocations();
   applyZones();
   applyRouteGraph();
@@ -215,6 +217,10 @@ export function overrideRequest(method: string, path: string, upstream: () => Mo
     // 원본 목업은 비상정지를 늘 false 로, 장애물은 이동 중 30초마다 번갈아 답한다. 데모 로봇은 실제로 멈추지 않으므로 장애물은 뺀다
     const result = upstream();
     return { ...result, body: { ...(result.body as Row), emergency_stop: emergencyStopActive(), obstacle: null } };
+  }
+  if (path === '/ros/nodes') {
+    const result = upstream();
+    return { ...result, body: runningNodes(result.body as Row) };
   }
   if (path === '/ros-domain') {
     const result = upstream();

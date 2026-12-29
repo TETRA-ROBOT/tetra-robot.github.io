@@ -15,5 +15,17 @@ export function randomUUID(): string {
   });
 }
 export function randomBytes(size: number): Uint8Array { return globalThis.crypto.getRandomValues(new Uint8Array(size)); }
-const misc = { tmpdir, hostname, networkInterfaces, execFileSync, execSync, spawn, fileURLToPath, pathToFileURL, randomUUID, randomBytes };
+/** 관제 메시지(원본 lib/fleet/messages)의 인증서 읽기·https 전송. 데모는 관제에 실제로 연결하지 않아 부를 일이 없다 */
+export class X509Certificate {
+  constructor() { throw new Error('X509Certificate is not available in the browser demo'); }
+}
+export function request(): never { throw new Error('node:https is not available in the browser demo'); }
+const noCrypto = (name: string) => (): never => { throw new Error(`crypto.${name} is not available in the browser demo`); };
+export const createDecipheriv = noCrypto('createDecipheriv');
+export const createPublicKey = noCrypto('createPublicKey');
+export const diffieHellman = noCrypto('diffieHellman');
+export const generateKeyPairSync = noCrypto('generateKeyPairSync');
+export const hkdfSync = noCrypto('hkdfSync');
+export const createHash = noCrypto('createHash');
+const misc = { tmpdir, hostname, networkInterfaces, execFileSync, execSync, spawn, fileURLToPath, pathToFileURL, randomUUID, randomBytes, X509Certificate, request, createDecipheriv, createPublicKey, diffieHellman, generateKeyPairSync, hkdfSync, createHash };
 export default misc;

@@ -98,7 +98,8 @@ const CASES = [
       const state = await page.evaluate(() => fetch('/nav/activity').then((r) => r.json()));
       if (!state.emergency_stop) throw new Error('비상정지 상태가 유지되지 않음');
       if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, 'single-estop.png') }); }
-      await stop.click();
+      // 푸는 것은 1.5초 길게 눌러야 한다 (한 번 눌러 풀리던 예전 판에서도 손을 뗄 때 풀린다)
+      await stop.click({ delay: 2000 });
       await page.locator('#header-emergency-stop:not(.emergency-latched)').waitFor({ timeout: 5000 });
     },
   },

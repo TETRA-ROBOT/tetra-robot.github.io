@@ -9,10 +9,10 @@
   },
   "single": {
     "repo": "https://github.com/TETRA-ROBOT/TetraSingleManagement",
-    "ref": "v26.12.1",
-    "commit": "f7bf257ce05d5e2aa28b1a59f437b86d91786b93",
-    "commit_date": "2026-12-21T08:55:08+09:00",
-    "demo": "bfce6c957af9",
-    "built_at": "2026-12-29T02:47:43Z"
+    "ref": "main",
+    "commit": "3b72d70eca5200eb888ba011050ebc50a0ba42ae",
+    "commit_date": "2026-12-29T13:03:29+09:00",
+    "demo": "03517bbd383c",
+    "built_at": "2026-12-29T04:04:42Z"
   }
 }
