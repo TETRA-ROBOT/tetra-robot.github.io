@@ -87,6 +87,13 @@ get('/api/fleet/replay', ({ query }) => ({ site_id: num(query.site_id), site_nam
 get('/api/fleet/system/remote', () => ({ ssh: false, sftp: false, targets: [], sessions: [] }));
 put('/api/fleet/system/remote', () => demoOnly('원격 접속'));
 post('/api/fleet/system/remote/sessions', () => demoOnly('원격 접속'));
+get('/api/fleet/system/vpn', () => ({
+  kind: 'WIREGUARD', interface: 'tetra-vpn', ready: true, setup_problem: null, setup_command: '', enabled: false, running: false, problem: null, last_apply: null,
+  server: { kind: 'WIREGUARD', enabled: false, port: 51820, subnet: '10.8.0.0/24', endpoint: null, peer_to_peer: false, address: '10.8.0.1', public_key: null, endpoint_full: null },
+  local_addresses: [], peers: [],
+}));
+put('/api/fleet/system/vpn', () => demoOnly('VPN 서버'));
+for (const p of ['/api/fleet/system/vpn/apply', '/api/fleet/system/vpn/server-key', '/api/fleet/system/vpn/peers']) post(p, () => demoOnly('VPN 서버'));
 get('/api/fleet/system/robot-updates', () => ({ active: false, run: null, robots: [] }));
 post('/api/fleet/system/robot-updates', () => demoOnly('로봇 소프트웨어 업데이트'));
 // 관제 PC 사용률: 값이 없으면 화면에 "—" 만 보인다

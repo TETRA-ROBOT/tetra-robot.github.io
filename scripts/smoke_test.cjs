@@ -66,7 +66,7 @@ const CASES = [
   },
   {
     name: 'fleet', path: 'fleet/',
-    async check(page) {
+    async check(page, origin) {
       await loginWithHint(page, '#tetra-demo-ribbon');
       await page.waitForFunction(() => location.hash.includes('/monitor'), null, { timeout: 20000 });
       await page.getByText('TETRA-', { exact: false }).first().waitFor({ timeout: 20000 });
@@ -83,12 +83,13 @@ const CASES = [
         const href = await menu.nth(i).getAttribute('href');
         errors = [];
         await menu.nth(i).click();
-        await page.waitForFunction((h) => location.hash.split('?')[0] === h.slice(h.indexOf('#')), href, { timeout: 10000 })
-          .catch(() => { throw new Error(`메뉴 ${href} 로 가지 않음 (${page.url()})`); });
-        await page.waitForTimeout(700);
+        const arrived = await page.waitForFunction((h) => location.hash.split('?')[0] === h.slice(h.indexOf('#')), href, { timeout: 10000 }).then(() => true, () => false);
+        if (!arrived) broken.push(`${href} 로 가지 않음`);
+        await page.waitForTimeout(900);
         if (new URL(page.url()).pathname !== home) throw new Error(`메뉴 ${href} 를 누르니 데모를 벗어남: ${page.url()}`);
         if (await page.getByText('화면 일부를 그리지 못했습니다').count()) {
           broken.push(`${href} (${errors[0] ?? '까닭 모름'})`);
+          await page.goto(`${origin}${BASE_PATH}fleet/#/monitor/home`);
           await page.reload();
           await menu.first().or(page.locator('input[type="password"]:visible')).first().waitFor({ timeout: 20000 });
           if (await page.locator('input[type="password"]:visible').count()) { await login(page); await menu.first().waitFor({ timeout: 20000 }); }
@@ -115,7 +116,7 @@ const CASES = [
     page.on('requestfailed', (r) => { if (r.url().startsWith(origin)) problems.push(`요청 실패 ${r.url().slice(origin.length)}`); });
     try {
       await page.goto(origin + BASE_PATH + c.path, { waitUntil: 'domcontentloaded' });
-      await c.check(page);
+      await c.check(page, origin);
       await page.waitForTimeout(4000); // 실시간 갱신이 몇 번 돌 때까지
     } catch (e) {
       problems.push(`확인 실패: ${e.message.split('\n')[0]}`);

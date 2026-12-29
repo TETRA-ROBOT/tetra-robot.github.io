@@ -35,7 +35,7 @@ const SUBPATH_FIXES: [rel: string, from: string, to: string, optional?: 'optiona
   ['composables/useTheme.ts', '`/favicon-', '`./favicon-'],
   ['app.ts', "navigator.serviceWorker.register('/sw.js')", 'Promise.resolve()'],
   // 화면을 다시 여는 코드가 해시(#) 없는 주소로 옮겨 GitHub Pages 의 404 로 갔다. 원본이 스스로 고치면 없어질 줄이라 못 찾아도 넘어간다
-  ['composables/useScreenRecovery.ts', 'window.location.assign(target);', '{ window.location.hash = `#${target}`; window.location.reload(); }', 'optional'],
+  ['composables/useScreenRecovery.ts', 'window.location.assign(target);', "{ window.history.replaceState(null, '', `#${target}`); window.location.reload(); }", 'optional'],
 ];
 
 function subPathFixes(): Plugin {
