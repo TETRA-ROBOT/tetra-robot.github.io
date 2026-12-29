@@ -46,10 +46,11 @@ img { max-width: 100%; display: block; }
 @media (max-width: 600px) { .wrap { padding: 0 16px; } }
 .mono { font-family: "JetBrains Mono", monospace; }
 
-/* 스크롤하면 나타나기 (JS 가 있을 때만 숨겨 둔다) */
-.js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease; }
-.js .reveal.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+/* 스크롤하면 올라오기. 내용은 처음부터 보인다 (투명하게 숨겨 두면 인쇄·캡처·빠른 스크롤에서 빈 화면이 된다) */
+.js .reveal { transform: translateY(26px); transition: transform .7s ease; }
+.js .reveal.in { transform: none; }
+@media (prefers-reduced-motion: reduce) { .js .reveal { transform: none; transition: none; } html { scroll-behavior: auto; } }
+@media print { .js .reveal { transform: none; transition: none; } header.nav { position: static; } .ask-float { display: none; } }
 
 /* nav */
 header.nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px);
@@ -63,7 +64,21 @@ header.nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px);
 .nav nav a:hover { color: var(--text); }
 .nav nav a.pill { color: #fff; background: var(--brand); padding: 7px 16px; border-radius: 999px; font-weight: 700; }
 .nav nav a.pill:hover { background: var(--brand-deep); }
-@media (max-width: 860px) { .nav nav a.opt { display: none; } .brand small { display: none; } }
+.menu-btn { display: none; align-items: center; gap: 8px; margin-left: auto; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.menu-btn svg { width: 18px; height: 18px; }
+/* 좁은 화면: 메뉴를 접어 두고 [메뉴] 버튼으로 편다. JS 가 없으면 메뉴가 그대로 줄을 바꿔 보인다 */
+@media (max-width: 860px) {
+  .brand small { display: none; }
+  .nav nav { flex-wrap: wrap; gap: 8px 16px; }
+  html:not(.js) .nav .wrap { height: auto; padding-top: 10px; padding-bottom: 10px; }
+  .js .menu-btn { display: inline-flex; }
+  .js .nav nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: 8px 16px 16px; flex-direction: column; flex-wrap: nowrap;
+    align-items: stretch; gap: 0; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
+  .js .nav nav.open { display: flex; }
+  .js .nav nav a { padding: 13px 8px; font-size: 16px; color: var(--text); }
+  .js .nav nav a.pill { margin-top: 8px; text-align: center; color: #fff; }
+}
 
 /* buttons */
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: 14px; font-weight: 700;
@@ -315,9 +330,9 @@ figure { margin: 0; }
 .demo .tag { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
   background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
 .demo h3 { font-size: 26px; margin: 0; }
-.demo .repo { font: 500 13px "JetBrains Mono", monospace; color: var(--faint); }
 .demo ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
-.demo .ver:not(:empty) { margin-left: 6px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.demo .ver { font-size: 13px; color: var(--faint); }
+.demo .ver:empty { display: none; }
 .demo .go { margin-top: auto; font-weight: 700; color: var(--c); font-size: 16px; }
 .steps { display: flex; flex-wrap: wrap; gap: 10px; margin: -20px 0 30px; }
 .steps span { font-size: 14px; color: var(--muted); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
@@ -358,6 +373,9 @@ figure { margin: 0; }
 .contact-box p { color: rgba(255,255,255,.88); max-width: 620px; font-size: 17px; margin: 0 0 28px; }
 .contact-box .btn { background: #fff; color: #8f0000; border: 0; }
 .contact-box .btn.ghost { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.4); }
+.help { display: flex; flex-direction: column; text-decoration: none; transition: border-color .15s; }
+.help:hover, .help:focus-visible { border-color: var(--green); }
+.help span { margin-top: auto; padding-top: 14px; font-weight: 700; color: var(--green); }
 .contact-list { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 28px; font-size: 15px; position: relative; z-index: 1; }
 .contact-list a { color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.4); }
 @media (max-width: 600px) { .contact-box { padding: 40px 24px; } }
@@ -377,11 +395,13 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
 <header class="nav">
   <div class="wrap">
     <a class="brand" href="#top"><img src="assets/favicon.svg" alt="">TETRA<small>by HYULIM A-TECH</small></a>
-    <nav>
-      <a class="opt" href="#lineup">라인업</a>
-      <a class="opt" href="#field">현장</a>
-      <a class="opt" href="#software">소프트웨어</a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>메뉴</button>
+    <nav id="menu" aria-label="주 메뉴">
+      <a href="#lineup">라인업</a>
+      <a href="#field">현장</a>
+      <a href="#software">소프트웨어</a>
       <a href="#demo">데모 체험</a>
+      <a href="#support">고객 지원</a>
       <a class="pill" href="#contact">도입 문의</a>
     </nav>
   </div>
@@ -481,7 +501,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
     <div class="wrap">
       <div class="grid g4 pillars" style="margin-top:48px">
         <div class="card reveal" style="--c:var(--brand)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div><h3>Control HW</h3><p>구동·전원 보드를 직접 설계해 바퀴·배터리·비상정지·범퍼를 30 Hz로 제어합니다.</p></div>
-        <div class="card reveal" style="--c:var(--yellow)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></div><h3>Mechanical HW</h3><p>사각 차체에 PMSM AC 서보 2륜 차동 구동. 적재 30 kg부터 1 t까지 같은 설계 언어로.</p></div>
+        <div class="card reveal" style="--c:var(--yellow)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></div><h3>Mechanical HW</h3><p>사각 차체 양쪽의 바퀴 두 개를 따로 굴려 제자리에서도 돕니다. 적재 30 kg부터 1 t까지 같은 방식으로 만듭니다.</p></div>
         <div class="card reveal" style="--c:var(--green)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></div><h3>Robot SW</h3><p>ROS 2 Jazzy 위의 SLAM·Nav2·자동 도킹. 6개 모델을 코드 하나, 설정 한 줄로 바꿉니다.</p></div>
         <div class="card reveal" style="--c:#7aa7ff"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 13l3-3 3 2 5-5"/></svg></div><h3>통합관제 SW</h3><p>웹 브라우저로 보는 싱글·멀티 관제. 여러 대에 일을 나누고 교통을 정리합니다.</p></div>
       </div>
@@ -517,7 +537,8 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
             <div class="kpi"><div class="v" id="lu-run"></div><div class="k">연속 운용</div></div>
           </div>
           <table class="spec"><tbody id="lu-spec"></tbody></table>
-          <p class="common">공통: Intel 12세대 i3 · 16 GB · Ubuntu 24.04 · ROS 2 Jazzy · Wi-Fi 6E (AX210) · 2륜 차동 구동 · 위치 이동 오차 ±10 cm(설정값에 따라 다름)<br>사양은 2026년 11월 카탈로그 기준이며 구성·주행 조건에 따라 달라집니다. 라인 도킹형 SM(최대 적재 60 kg) 등 맞춤 사양은 <a href="#contact">문의</a>해 주세요.</p>
+          <p class="common">공통: Intel 12세대 i3 · 16 GB · Ubuntu 24.04 · ROS 2 Jazzy · Wi-Fi 6E (AX210) · 2륜 차동 구동 · 위치 이동 오차 ±10 cm(설정값에 따라 다름)<br>사양은 2026년 11월 카탈로그 기준이며 구성·주행 조건에 따라 달라집니다. 그 밖의 맞춤 사양은 <a href="#contact">문의</a>해 주세요.</p>
+          <p class="common"><b>맞춤 모델 TETRA-SM</b> (바닥 선을 보고 충전기에 붙는 라인 도킹형): 492 × 460 × 342 mm · 최대 적재 60 kg · 최고 1.5 m/s · 25 V 17 Ah 또는 35 Ah 배터리. 2026년 8월 회사 소개자료 기준이며, 모양은 <a href="#viewer" id="sm-3d">3D로 보기</a>에서 볼 수 있습니다.</p>
         </div>
       </div>
 
@@ -551,9 +572,9 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
     <div class="wrap">
       <span class="eyebrow">Software</span>
       <h2>로봇 한 대의 두뇌부터 <span class="grad">관제실</span>까지</h2>
-      <p class="sub">로봇마다 <b>싱글관제</b>(tetra_integration)가 돌고, <b>멀티관제</b>(TetraFleetManagement)가 여러 로봇에 일을 나누고 교통을 정리합니다. 화면은 로봇을 모르는 사람도 알아보도록 “일을 받을 준비가 됐습니다” 같은 쉬운 문장으로 말합니다.</p>
+      <p class="sub">로봇마다 <b>싱글관제</b>가 돌고, <b>멀티관제</b>가 여러 로봇에 일을 나누고 교통을 정리합니다. 화면은 로봇을 모르는 사람도 알아보도록 “일을 받을 준비가 됐습니다” 같은 쉬운 문장으로 말합니다.</p>
 
-      <div class="split-title" style="--c:var(--brand)"><span class="chip">로봇 1대</span>싱글관제 · tetra_integration</div>
+      <div class="split-title" style="--c:var(--brand)"><span class="chip">로봇 1대</span>싱글관제</div>
       <div class="feat">
         <div class="card reveal" style="--c:var(--brand)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg></div><h3>지도 만들기 · 자동 탐사</h3><p>직접 몰거나 로봇이 스스로 돌아다니며 SLAM 지도를 만듭니다.</p></div>
         <div class="card reveal" style="--c:var(--brand)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>작업 · 예약 · 반복</h3><p>장소를 찍어 두고 작업을 묶어, 정한 시각에 저절로 돌게 합니다.</p></div>
@@ -561,7 +582,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
         <div class="card reveal" style="--c:var(--brand)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><h3>PC · 태블릿 · 휴대폰</h3><p>앱 설치 없이 브라우저로 <span class="mono">http://로봇IP</span> 에 접속합니다. 수동 조종·진단까지.</p></div>
       </div>
 
-      <div class="split-title" style="--c:var(--green-deep)"><span class="chip">로봇 여러 대</span>멀티관제 · TetraFleetManagement</div>
+      <div class="split-title" style="--c:var(--green-deep)"><span class="chip">로봇 여러 대</span>멀티관제</div>
       <div class="feat">
         <div class="card reveal" style="--c:var(--green)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5 6.3 15.8M12 7.5l5.7 8.3"/></svg></div><h3>가장 빨리 닿을 로봇 배정</h3><p>직선 거리가 아니라 실제 길·속도로 계산해 고르고, “약 3분 뒤 도착”을 보여 줍니다.</p></div>
         <div class="card reveal" style="--c:var(--green)"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/></svg></div><h3>교통 관리 · 길목 예약</h3><p>좁은 통로는 한 대씩, 교차로는 먼저 온 순서로. 교착이 생기면 알아서 풉니다.</p></div>
@@ -577,21 +598,21 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
         <!-- 구조도: 글자가 화면 크기에 맞게 그대로 읽히도록 그림(SVG) 대신 상자로 그린다. 넓은 화면은 가로 나무, 좁은 화면은 세로 -->
         <div class="arch" role="img" aria-label="멀티관제가 여러 로봇의 싱글관제에 연결되고, 싱글관제는 ROS 2 패키지를 통해 하드웨어를 제어하는 구조. 다른 회사 로봇은 VDA 5050 으로 연결">
           <div class="arch-hub">
-            <b>멀티관제 · TetraFleetManagement</b>
+            <b>멀티관제</b>
             <span>배정 · 교통 관리 · 자동 충전 · 알림 · 시뮬레이터 · VDA 5050</span>
           </div>
           <div class="arch-nodes">
             <div class="arch-node">
               <span class="via">REST · Socket.IO</span>
-              <b>TETRA 로봇 · tetra_integration</b>
-              <div class="part"><span>싱글관제 웹 UI · API</span><small>Vue 3 · Express · Socket.IO</small></div>
-              <div class="part"><span>ROS 2 패키지</span><small>driver · Nav2/SLAM · docking · sim</small></div>
+              <b>TETRA 로봇 · 싱글관제</b>
+              <div class="part"><span>관제 화면과 서버</span><small>Vue 3 · Express · Socket.IO</small></div>
+              <div class="part"><span>주행 소프트웨어 (ROS 2)</span><small>driver · Nav2/SLAM · docking · sim</small></div>
             </div>
             <div class="arch-node">
               <span class="via">REST · Socket.IO</span>
-              <b>TETRA 로봇 · tetra_integration</b>
-              <div class="part"><span>싱글관제 웹 UI · API</span><small>Vue 3 · Express · Socket.IO</small></div>
-              <div class="part"><span>ROS 2 패키지</span><small>driver · Nav2/SLAM · docking · sim</small></div>
+              <b>TETRA 로봇 · 싱글관제</b>
+              <div class="part"><span>관제 화면과 서버</span><small>Vue 3 · Express · Socket.IO</small></div>
+              <div class="part"><span>주행 소프트웨어 (ROS 2)</span><small>driver · Nav2/SLAM · docking · sim</small></div>
             </div>
             <div class="arch-node ext">
               <span class="via">VDA 5050 (MQTT)</span>
@@ -615,8 +636,8 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
       <div class="grid g2">
         <a class="demo reveal" href="fleet/" style="--c:var(--green)">
           <span class="tag">로봇 여러 대 · 멀티관제 · 추천</span>
-          <h3>TetraFleetManagement</h3>
-          <span class="repo">TetraFleetManagement · tetra-fleet-ui <span class="ver" data-version="fleet"></span></span>
+          <h3>여러 대 관제 화면</h3>
+          <span class="ver" data-version="fleet"></span>
           <ul>
             <li>창고 지도 위를 오가는 로봇 4대(M·H·S·MH)에 미션 보내기</li>
             <li>비상정지·운행 재개, 자동 충전, 알림과 해결 순서</li>
@@ -626,8 +647,8 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
         </a>
         <a class="demo reveal" href="single/" style="--c:var(--brand-soft)">
           <span class="tag">로봇 1대 · 싱글관제</span>
-          <h3>tetra_integration</h3>
-          <span class="repo">TetraSingleManagement · tetra-single-ui <span class="ver" data-version="single"></span></span>
+          <h3>로봇 한 대 화면</h3>
+          <span class="ver" data-version="single"></span>
           <ul>
             <li>지도 위에서 실시간으로 움직이는 로봇 위치·배터리</li>
             <li>장소·태스크·반복 작업, 가상벽·속도 구역 편집</li>
@@ -636,7 +657,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
           <span class="go">싱글관제 데모 열기 →</span>
         </a>
       </div>
-      <p class="note">데모의 모든 데이터는 브라우저 메모리에만 있으며, 새로고침하면 처음 상태로 돌아갑니다. 실제 로봇 주행(장애물 회피·위치 오차)은 흉내 내지 않습니다. 멀티관제에서 로봇 → “로봇 화면 열기”를 누르면 그 로봇의 싱글관제가 새 탭에서 따라 움직입니다.</p>
+      <p class="note">데모의 모든 데이터는 브라우저 메모리에만 있으며, 새로고침하면 처음 상태로 돌아갑니다. 실제 로봇 주행(장애물 회피·위치 오차)은 흉내 내지 않습니다. 두 데모 모두 비상정지를 누르면 가상 로봇이 멈춥니다. 멀티관제에서 로봇 → “로봇 화면 열기”를 누르면 그 로봇의 싱글관제가 새 탭에서 따라 움직입니다.</p>
     </div>
   </section>
 
@@ -662,6 +683,21 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
           <li><span class="medal">★</span><div><b>산업통상자원부 장관상</b><span>기계·로봇·항공산업 발전유공 · 2024년 10월</span></div></li>
         </ul>
         <figure class="shot reveal"><img src="assets/img/awards.webp" alt="기계·로봇·항공산업 발전유공 포상식 수상 사진" loading="lazy" width="607" height="380"></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 고객 지원: 이미 로봇을 쓰는 분이 찾는 곳 -->
+  <section id="support" class="alt">
+    <div class="wrap">
+      <span class="eyebrow green">Support</span>
+      <h2>이미 TETRA를 쓰고 계신가요?</h2>
+      <p class="sub">사용법과 자료는 여기에서 찾으세요. 막히면 전화나 메일로 바로 물어보셔도 됩니다.</p>
+      <div class="grid g4">
+        <a class="card help" href="https://github.com/TETRA-ROBOT/.github/blob/main/profile/docs/app/README.md"><h3>웹 관제 사용 설명서</h3><p>브라우저로 접속하는 법, 지도 만들기, 로봇 보내기, 문제 해결.</p><span>설명서 보기 →</span></a>
+        <a class="card help" href="https://github.com/TETRA-ROBOT/TetraAndroid/releases/latest"><h3>안드로이드 앱</h3><p>태블릿·휴대폰에서 웹 관제를 여는 앱의 최신판과 설치 파일.</p><span>앱 받기 →</span></a>
+        <a class="card help" href="http://www.hovis.co.kr"><h3>호비스 자료실</h3><p>TETRA 이전 모델과 호비스 제품의 설명서·프로그램.</p><span>자료실 열기 →</span></a>
+        <a class="card help" href="#contact"><h3>고장·사용 문의</h3><p>모델 이름과 화면에 나온 문구를 함께 알려 주시면 더 빨리 도와드립니다.</p><span>연락처 보기 →</span></a>
       </div>
     </div>
   </section>
@@ -695,7 +731,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
       <span>(주)휴림에이텍 로봇사업부</span>
     </div>
     <nav>
-      <a href="#lineup">라인업</a><a href="#software">소프트웨어</a><a href="#demo">데모</a>
+      <a href="#lineup">라인업</a><a href="#software">소프트웨어</a><a href="#demo">데모</a><a href="#support">고객 지원</a>
       <a href="https://github.com/TETRA-ROBOT">개발자 (GitHub)</a>
     </nav>
     <span>© HYULIM A-TECH · TETRA ROBOT</span>
@@ -708,14 +744,22 @@ fetch('versions.json').then(r => r.ok ? r.json() : {}).then(versions => {
   document.querySelectorAll('[data-version]').forEach(el => {
     const v = versions[el.dataset.version];
     if (!v) return;
-    const release = /^v\d{2}\.\d{2}\.\d+$/.test(v.ref);
-    const date = (v.commit_date || '').slice(0, 10);
-    el.textContent = release ? v.ref : `${v.ref} · ${v.commit.slice(0, 7)}`;
-    el.title = `${release ? '배포판' : '개발판'} ${v.ref} (${v.commit.slice(0, 7)}, ${date}) 기준으로 빌드`;
+    // 배포판이면 판 번호, 아니면 날짜만 보인다 (커밋 번호는 demos/sources.lock.json 에 있다)
+    const [y, m, d] = (v.commit_date || '').slice(0, 10).split('-').map(Number);
+    el.textContent = /^v\d{2}\.\d{2}\.\d+$/.test(v.ref) ? `배포판 ${v.ref.slice(1)} 화면` : y ? `${y}년 ${m}월 ${d}일 개발 화면` : '';
   });
 }).catch(() => {});
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 좁은 화면의 [메뉴] 버튼: 고르거나 바깥을 누르거나 Esc 로 닫는다
+{
+  const button = document.getElementById('menu-btn'), menu = document.getElementById('menu');
+  const setMenu = open => { menu.classList.toggle('open', open); button.setAttribute('aria-expanded', String(open)); };
+  button.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+  document.addEventListener('click', e => { if (!button.contains(e.target) && (!menu.contains(e.target) || e.target.closest('a'))) setMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); button.focus(); } });
+}
 
 // AI에게 질문하기: AI 가 읽을 안내 전문은 llms-full.txt, 질문 앞머리는 .ask-prompt 의 글을 그대로 쓴다
 {
@@ -805,6 +849,8 @@ $('lu-3d').addEventListener('click', () => {
   window.dispatchEvent(new CustomEvent('tetra:model', { detail: current }));
   $('viewer').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
 });
+
+$('sm-3d').addEventListener('click', () => window.dispatchEvent(new CustomEvent('tetra:model', { detail: 'sm' })));
 
 // 적재량 막대 (선형 축, 최대 1,000 kg)
 $('bars').innerHTML = ORDER.map(k => `<div class="bar-row" data-model="${k}"><span class="name">${k.toUpperCase()}</span>
