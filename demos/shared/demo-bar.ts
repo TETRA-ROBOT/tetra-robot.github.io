@@ -21,6 +21,8 @@ export interface DemoBarOptions {
   isHome: (hash: string) => boolean;
   /** 주소가 바뀔 때마다 (해 볼 일 표시용) */
   onRoute?: (hash: string) => void;
+  /** 상태 창이 닫혀 오른쪽 아래에 띄울 때 바닥에서 띄울 높이 (px). 그 자리에 원본 버튼이 있으면 그 위로 */
+  floatBottom?: number;
 }
 
 export interface DemoBar {
@@ -52,8 +54,8 @@ function onRouteChange(fn: () => void): void {
   window.addEventListener('popstate', fn);
 }
 
-const style = (id: string): string => `
-#${id}{position:fixed;right:8px;bottom:8px;z-index:2147483000;box-sizing:border-box;width:256px;max-width:calc(100vw - 16px);
+const style = (id: string, floatBottom: number): string => `
+#${id}{position:fixed;right:8px;bottom:${floatBottom}px;z-index:2147483000;box-sizing:border-box;width:256px;max-width:calc(100vw - 16px);
   padding:8px 10px;border-radius:12px;background:${DEMO_BAR.background};border:1px solid ${DEMO_BAR.border};color:#fff;font:${DEMO_BAR.font};
   box-shadow:0 2px 10px rgba(0,0,0,.35);backdrop-filter:blur(4px);word-break:keep-all}
 #${id} .head{display:flex;align-items:center;gap:8px}
@@ -74,7 +76,7 @@ const style = (id: string): string => `
 #${id}.min .title,#${id}.min .msg,#${id}.min ol,#${id}.min a{display:none}
 #${id}.min .head{padding-left:10px}
 @media ${WIDE}{
-  body:has(.v-navigation-drawer--left.v-navigation-drawer--active) #${id}:not(.on-login){right:auto;left:8px}
+  body:has(.v-navigation-drawer--left.v-navigation-drawer--active) #${id}:not(.on-login){right:auto;left:8px;bottom:8px}
   /* 상태 창 맨 아래 내용이 상자에 가리지 않고 끝까지 내려 볼 수 있게 자리를 비운다 */
   body:has(#${id}:not(.on-login)) .v-navigation-drawer--left .v-navigation-drawer__content{padding-bottom:44px}
   body:has(#${id}:not(.on-login):not(.min)) .v-navigation-drawer--left .v-navigation-drawer__content{padding-bottom:180px}
@@ -88,9 +90,9 @@ const style = (id: string): string => `
 @media print{#${id}{display:none}}
 `;
 
-export function mountDemoBar({ id, text, todos, isHome, onRoute }: DemoBarOptions): DemoBar {
+export function mountDemoBar({ id, text, todos, isHome, onRoute, floatBottom = 8 }: DemoBarOptions): DemoBar {
   const css = document.createElement('style');
-  css.textContent = style(id);
+  css.textContent = style(id, floatBottom);
   document.head.appendChild(css);
 
   const bar = document.createElement('div');

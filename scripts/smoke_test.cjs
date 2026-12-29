@@ -43,7 +43,8 @@ async function barClear(page, bar) {
       };
       const names = [];
       for (const el of document.querySelectorAll('button, a[href], [role="button"], input')) {
-        if (box.contains(el) || !hit(el)) continue;
+        // 지도 위 표시(위치 점·로봇)는 지도를 끌어 옮기면 되므로 보지 않는다
+        if (box.contains(el) || el.closest('.leaflet-marker-pane') || !hit(el)) continue;
         if (el.closest('.v-navigation-drawer--left')) { el.scrollIntoView({ block: 'center' }); if (!hit(el)) continue; }
         names.push((el.getAttribute('aria-label') || el.textContent.trim() || el.id || el.className).slice(0, 40));
       }
