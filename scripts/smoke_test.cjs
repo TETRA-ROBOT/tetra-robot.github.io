@@ -28,6 +28,42 @@ async function loginWithHint(page, bar) {
   await page.locator(`${bar} .login`).waitFor({ state: 'hidden', timeout: 5000 });
 }
 
+/** 데모 안내 상자가 원본 화면의 버튼·링크를 가리지 않는지. 상태 창 안의 것은 내려서 보일 수 있으면 된다 */
+async function barClear(page, bar) {
+  const covered = [];
+  const look = async (label) => {
+    await page.waitForTimeout(700); // 창 여닫는 움직임이 끝날 때까지
+    const found = await page.evaluate((sel) => {
+      const box = document.querySelector(sel);
+      const hit = (el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1 || getComputedStyle(el).visibility === 'hidden') return false;
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!at && box.contains(at);
+      };
+      const names = [];
+      for (const el of document.querySelectorAll('button, a[href], [role="button"], input')) {
+        if (box.contains(el) || !hit(el)) continue;
+        if (el.closest('.v-navigation-drawer--left')) { el.scrollIntoView({ block: 'center' }); if (!hit(el)) continue; }
+        names.push((el.getAttribute('aria-label') || el.textContent.trim() || el.id || el.className).slice(0, 40));
+      }
+      return names;
+    }, bar);
+    if (found.length) covered.push(`${label}: ${found.join(', ')}`);
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `bar${bar}-${label}.png`) }); }
+  };
+  if (await page.locator(`${bar}.min`).count()) throw new Error('첫 화면에서 데모 안내가 펴져 있지 않음');
+  await look('넓은 화면, 폄');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await look('태블릿');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await look('휴대폰');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator(`${bar} button`).click();
+  await look('넓은 화면, 접음');
+  if (covered.length) throw new Error(`데모 안내가 버튼을 가림 (${covered.join(' / ')})`);
+}
+
 const CASES = [
   {
     name: 'landing', path: '',
@@ -49,6 +85,7 @@ const CASES = [
       // 고장 난 로봇처럼 시작하지 않는지 (원본 목업의 시험용 오류가 새지 않게)
       await page.waitForTimeout(3000);
       if (await page.locator('#header-error-chip').isVisible()) throw new Error('오류 표시가 켜진 채 시작함');
+      await barClear(page, '#tetra-demo-banner');
       // 비상정지: 누르면 멈춰 있고 이동도 받지 않으며, 풀면 버튼이 돌아온다
       const stop = page.locator('#header-emergency-stop');
       await stop.click();
@@ -70,6 +107,7 @@ const CASES = [
       await loginWithHint(page, '#tetra-demo-ribbon');
       await page.waitForFunction(() => location.hash.includes('/monitor'), null, { timeout: 20000 });
       await page.getByText('TETRA-', { exact: false }).first().waitFor({ timeout: 20000 });
+      await barClear(page, '#tetra-demo-ribbon');
       // 메뉴를 하나씩 모두 눌러, 데모 주소를 벗어나지 않고 "화면 일부를 그리지 못했습니다" 띠가 없는지 본다
       const menu = page.locator('[data-tour="app-navigation"] a.v-list-item');
       const count = await menu.count();

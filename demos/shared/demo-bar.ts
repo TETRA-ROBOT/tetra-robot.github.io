@@ -3,8 +3,10 @@ import { DEMO_BAR } from './brand';
 /**
  * 두 데모가 함께 쓰는 안내 상자 (원본 화면은 고치지 않고 body 에 붙인다).
  * - 로그인 화면: 위쪽 가운데에 "아무 글자나 넣으면 들어갑니다" 를 늘 보인다.
- * - 들어온 뒤: 왼쪽 아래(상태 창 자리)에 데모라는 것과 해 볼 일 3가지를 보인다. 접으면 작은 "데모" 단추만 남는다.
+ * - 들어온 뒤: 왼쪽 상태 창의 맨 아래에 데모라는 것과 해 볼 일 3가지를 보인다. 접으면 작은 "데모" 단추만 남는다.
+ *   상태 창이 닫혀 있으면(좁은 화면) 오른쪽 아래에 접어 둔다. 왼쪽 아래에는 싱글관제 지도의 [3D 지도]·자 버튼이 있다.
  *   첫 화면이 아니거나 화면이 좁으면 저절로 접는다. 예전에는 아래 가운데에 늘 떠서 [이 로봇 비상정지]와 알림을 가렸다.
+ * 원본 버튼을 가리지 않는지는 scripts/smoke_test.cjs 가 본다.
  */
 export interface DemoTodo {
   key: string;
@@ -51,7 +53,7 @@ function onRouteChange(fn: () => void): void {
 }
 
 const style = (id: string): string => `
-#${id}{position:fixed;left:8px;bottom:8px;z-index:2147483000;box-sizing:border-box;width:244px;max-width:calc(100vw - 16px);
+#${id}{position:fixed;right:8px;bottom:8px;z-index:2147483000;box-sizing:border-box;width:256px;max-width:calc(100vw - 16px);
   padding:8px 10px;border-radius:12px;background:${DEMO_BAR.background};border:1px solid ${DEMO_BAR.border};color:#fff;font:${DEMO_BAR.font};
   box-shadow:0 2px 10px rgba(0,0,0,.35);backdrop-filter:blur(4px);word-break:keep-all}
 #${id} .head{display:flex;align-items:center;gap:8px}
@@ -60,9 +62,9 @@ const style = (id: string): string => `
 #${id} button{all:unset;cursor:pointer;color:${DEMO_BAR.muted};padding:4px 8px;border-radius:999px}
 #${id} button:hover{background:rgba(255,255,255,.12)}
 #${id} button:focus-visible{outline:2px solid ${DEMO_BAR.link}}
-#${id} .msg,#${id} .login{display:block;margin:4px 0}
-#${id} ol{margin:6px 0;padding:0 0 0 18px}
-#${id} li{margin:3px 0}
+#${id} .msg,#${id} .login{display:block;margin:2px 0}
+#${id} ol{margin:4px 0;padding:0 0 0 18px}
+#${id} li{margin:2px 0}
 #${id} li.done{opacity:.65}
 #${id} li.done::after{content:' ✓';color:${DEMO_BAR.dotLinked};font-weight:700}
 #${id} a{color:${DEMO_BAR.link};text-decoration:none}
@@ -71,7 +73,13 @@ const style = (id: string): string => `
 #${id}.min{width:auto;padding:0;border-radius:999px}
 #${id}.min .title,#${id}.min .msg,#${id}.min ol,#${id}.min a{display:none}
 #${id}.min .head{padding-left:10px}
-#${id}.on-login{left:50%;top:12px;bottom:auto;transform:translateX(-50%);width:auto;padding:10px 16px;text-align:center;font-size:14px}
+@media ${WIDE}{
+  body:has(.v-navigation-drawer--left.v-navigation-drawer--active) #${id}:not(.on-login){right:auto;left:8px}
+  /* 상태 창 맨 아래 내용이 상자에 가리지 않고 끝까지 내려 볼 수 있게 자리를 비운다 */
+  body:has(#${id}:not(.on-login)) .v-navigation-drawer--left .v-navigation-drawer__content{padding-bottom:44px}
+  body:has(#${id}:not(.on-login):not(.min)) .v-navigation-drawer--left .v-navigation-drawer__content{padding-bottom:180px}
+}
+#${id}.on-login{right:auto;left:50%;top:12px;bottom:auto;transform:translateX(-50%);width:auto;padding:10px 16px;text-align:center;font-size:14px}
 #${id}.on-login .head,#${id}.on-login .msg,#${id}.on-login ol,#${id}.on-login a{display:none}
 #${id}.on-login .login{display:block;margin:0}
 #${id}.on-login .login b{color:${DEMO_BAR.dot}}

@@ -1,7 +1,7 @@
 /** 데모 안내 상자 (원본 화면은 고치지 않고 body 에 붙인다). 모양과 동작은 멀티관제 데모와 같은 demos/shared/demo-bar.ts */
 import { mountDemoBar } from '../shared/demo-bar';
 
-const ownText = (robotName: string): string => `데모 모드 · ${robotName} (가상 데이터). 실제 로봇과 연결되지 않습니다.`;
+const ownText = (robotName: string): string => `데모 모드 · ${robotName} (가상 로봇)`;
 
 /**
  * @param robotName 이 데모가 보여 주는 로봇 이름
@@ -12,7 +12,7 @@ export function mountDemoBanner(robotName: string): (mirroring: boolean) => void
     id: 'tetra-demo-banner',
     text: ownText(robotName),
     todos: [
-      { key: 'send', label: '지도에서 장소를 눌러 로봇 보내기' },
+      { key: 'send', label: '지도의 장소를 눌러 보내기' },
       { key: 'stop', label: '위쪽 [비상정지]로 로봇 멈추기' },
       { key: 'clear', label: '같은 버튼을 다시 눌러 정지 풀기' },
     ],
