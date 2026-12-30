@@ -378,6 +378,13 @@ figure { margin: 0; }
 .help span { margin-top: auto; padding-top: 14px; font-weight: 700; color: var(--green); }
 .contact-list { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 28px; font-size: 15px; position: relative; z-index: 1; }
 .contact-list a { color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.4); }
+/* QR: PC 화면·전시장에서 휴대폰으로 넘어갈 때 쓴다. 휴대폰에서는 자기 화면을 찍을 수 없고 위의 링크를 누르면 되므로 숨긴다 */
+.contact-qr { margin-top: 32px; position: relative; z-index: 1; }
+.contact-box .contact-qr p { font-size: 15px; margin: 0 0 14px; }
+.contact-qr div { display: flex; flex-wrap: wrap; gap: 24px; }
+.contact-qr a { padding: 10px 10px 8px; border-radius: 14px; background: #fff; color: #12141a; text-align: center; text-decoration: none; font-size: 14px; font-weight: 700; }
+.contact-qr span { display: block; margin-top: 4px; }
+@media (max-width: 860px) { .contact-qr { display: none; } }
 @media (max-width: 600px) { .contact-box { padding: 40px 24px; } }
 
 footer { padding: 40px 0 60px; color: var(--faint); font-size: 14px; border-top: 1px solid var(--line); }
@@ -717,6 +724,15 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
           <a href="https://www.youtube.com/channel/UCZTXzgIu6t9ZUQBHAdPTGMg">YouTube · 휴림에이텍AMR</a>
           <a href="https://www.hyulimatech.co.kr">www.hyulimatech.co.kr</a>
           <a href="https://github.com/TETRA-ROBOT/.github/discussions">기술 질문 · GitHub Discussions</a>
+        </div>
+        <div class="contact-qr">
+          <p>휴대폰으로 보시려면 카메라로 찍어 주세요.</p>
+          <div>
+            <a href="https://tetra-robot.github.io/"><img src="assets/img/qr/tetra.svg" alt="이 페이지 QR 코드" width="164" height="164" loading="lazy"><span>이 페이지</span></a>
+            <a href="https://github.com/TETRA-ROBOT"><img src="assets/img/qr/github.svg" alt="GitHub QR 코드" width="164" height="164" loading="lazy"><span>GitHub</span></a>
+            <a href="https://www.youtube.com/channel/UCZTXzgIu6t9ZUQBHAdPTGMg"><img src="assets/img/qr/youtube.svg" alt="YouTube QR 코드" width="164" height="164" loading="lazy"><span>YouTube</span></a>
+            <a href="https://hyulimatech.co.kr/"><img src="assets/img/qr/hyulim.svg" alt="회사 홈페이지 QR 코드" width="164" height="164" loading="lazy"><span>회사 홈페이지</span></a>
+          </div>
         </div>
       </div>
     </div>
